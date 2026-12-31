@@ -63,8 +63,10 @@ function campusLife(T,r,scene,cam){
   fragmentShader:'varying vec2 v; uniform sampler2D base,depthMap;void main(){gl_FragColor=texture2D(base,v);gl_FragDepth=texture2D(depthMap,v).x;\n#include <colorspace_fragment>\n}',
   depthFunc:T.AlwaysDepth
  })))
- let state,active=false
+ let state,active=false,gameMinute=0
+ const games=campusGames(T,layer)
  function frame(t){
+  games(t,gameMinute,true)
   let n=0
   for(let i=0;i<state.count;i++){
    const w=walkers[i],f=(w.offset+t*w.speed/w.len)%2,u=Math.min(f,2-f)
@@ -91,10 +93,10 @@ function campusLife(T,r,scene,cam){
  }
  function render(minute,activeCamera){
   cam=activeCamera
-  state=schedule(minute)
+  gameMinute=minute;state=schedule(minute)
   document.getElementById('flowStatus').textContent=state.title+' · '+(state.count>250?'人流密集':state.count>90?'人流较多':state.count?'人流稀少':'夜间安静')
   active=state.count>0&&!document.body.classList.contains('editing')&&!document.body.classList.contains('no-people')
-  if(!active){body.count=0;r.render(scene,cam);return}
+  if(!active){games(performance.now()/1000,minute,false);body.count=0;r.render(scene,cam);return}
   fill.intensity=.66+sky.intensity*.84;keyLight.intensity=.25+sun.intensity*.6
   bg.setSize(r.domElement.width,r.domElement.height)
   r.setRenderTarget(bg);r.render(scene,cam);r.setRenderTarget(null)
@@ -319,4 +321,135 @@ function campusAtmosphere(){
   serial++;loading=false;problem='';automatic=false;season=index;mode=weather=key;refresh()
  }
  return {register,start,daylight,preview,get season(){return season},get weather(){return weather}}
+}
+
+function campusGames(T,layer){
+ const rand=Math.random, hud=document.getElementById('matchHud')
+ const squad=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),300)
+ squad.frustumCulled=false
+ layer.add(squad)
+ const o=new T.Object3D(),color=new T.Color()
+ let n=0,watch=null,minute=0,prev=0
+ function part(x,y,z,w,h,d,c,tilt=0){
+  o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(tilt,0,0);o.updateMatrix()
+  squad.setMatrixAt(n,o.matrix);squad.setColorAt(n++,color.setHex(c))
+ }
+ function create(foot,fields){
+  const ball=new T.Mesh(new T.SphereGeometry(foot?.33:.23,12,10),new T.MeshStandardMaterial({color:foot?0xfffbea:0xff7518}))
+  layer.add(ball)
+  const button=document.getElementById(foot?'watchFootball':'watchBasket')
+  const g={foot,fields,ball,button,wait:rand()*12,field:null}
+  button.onclick=()=>{
+   if(document.body.classList.contains('no-people'))document.getElementById('showPeople').click()
+   if(minute<390||minute>=1410){hour.value=foot?1020:1120;hour.oninput()}
+   if(!g.field||g.wait>0)start(g)
+   focusGame(g);watch=g
+  }
+  return g
+ }
+ const games=[create(true,[[312.12,458.9,50.7,false,'东区'],[668.94,475.66,43.2,false,'西区']]),
+ create(false,[[386.2,431.6,13.95,true,'东区'],[386.2,452.5,13.95,true,'东区'],...[125,237].flatMap(u=>[318,404].map(v=>[919.99-.353*v,368.1+.3348*u,10.74,false,'西区']))])]
+ function focusGame(g){
+  const [x,z,,turn]=g.field
+  document.getElementById('reset').click()
+  target.set(X(x),.8,Z(z));mapHome=false
+  pitch=g.foot?1.02:.82
+  const portrait=innerHeight>innerWidth
+  yaw=(turn?Math.PI/2:0)+(portrait?0:Math.PI/2)+.13
+  const a=g.foot?75:23,b=g.foot?128:40
+  frameWidth(portrait?a:b,portrait?b:a*1.32)
+  document.getElementById('tourLabel').textContent=g.field[4]+(g.foot?'足球场':'篮球场')
+  draw()
+ }
+ hud.onclick=()=>{watch=null;hud.hidden=true}
+ function attack(g){
+  g.t=0;g.side*=-1;g.duration=(g.foot?15:8)+rand()*4
+  g.hit=rand()<(g.foot?.32:.54);g.wing=rand()<.5?-1:1
+  g.aim=(rand()-.5)*(g.foot?6:.14)
+  g.phase=rand()*6.28
+ }
+ function start(g){
+  g.field=g.fields[Math.floor(rand()*g.fields.length)]
+  g.score=[0,0];g.wait=0;g.left=6+2*Math.floor(rand()*3)
+  g.side=rand()<.5?1:-1;attack(g)
+ }
+ function tick(g,dt){
+  const {foot,ball,button}=g,name=foot?'足球':'篮球'
+  ball.visible=false
+  if(g.wait>0){
+   g.wait-=dt
+   if(g.wait>0){button.textContent=name+' · 立即开赛';return}
+   start(g)
+  }
+  if(!g.field)start(g)
+  g.t+=dt
+  if(g.t>=g.duration){
+   if(!--g.left){
+    g.wait=15+rand()*48
+    if(watch===g){watch=null;hud.textContent=name+'终场  '+g.score.join(' : ')+'  ×'}
+    return
+   }
+   attack(g)
+  }
+  const [cx,cz,L,turn,zone]=g.field,s=g.side,t=g.t/g.duration,ground=foot?.59:.65
+  const group=foot?11:5,wide=foot?24:6.25
+  const u=Math.min(t/.74,1),advance=(u*1.05-.42)*s*L
+  const players=[]
+  const x0=X(cx),z0=Z(cz)
+  const world=(x,z)=>turn?[x0+z,z0-x]:[x0+x,z0+z]
+  for(const sign of [1,-1])for(let i=0;i<group;i++){
+   const attacking=sign===s,keeper=foot&&i===10
+   const lane=foot?[0,-.69,.65,-.31,.34,-.93,.92,-.67,0,.7][i]:[0,-.79,.79,-.45,.45][i]
+   let x=keeper?Math.sin(g.t)*2:wide*(lane*g.wing+.09*Math.sin(g.t*1.2+i+sign+g.phase))
+   let z=keeper?-sign*(L-2):advance*(foot?.74:.88)+s*L*((attacking?.14:.27)-(i%3)*.09-(foot?Math.floor(i/3)*.23:0))
+   if(!keeper&&i===0)z=advance+(attacking?0:s*L*.18)
+   if(!foot&&i>0)z+=s*L*(i<=2?.16:-.21)
+   if(!attacking&&!keeper)x+=wide*.12
+   z=T.MathUtils.clamp(z,-L+1,L-1)
+   if(attacking)players.push([x,z])
+   const [a,b]=world(x,z),step=Math.sin(g.t*11+i*1.7)*(keeper?.15:.54)
+   const shirt=keeper?0xffcd34:sign===1?0xf33832:0x196aff
+   const lift=!foot&&attacking&&!i&&t>.69&&t<.8?.52*Math.sin((t-.69)*Math.PI/.11):0
+   const y=ground+lift
+   part(a,y+1.1,b,.59,.71,.42,shirt)
+   part(a,y+1.61,b,.38,.4,.37,0xf3bc8e)
+   part(a,y+1.8,b,.4,.16,.39,0x352731)
+   part(a,y+.71,b,.53,.3,.41,0x1c2b41)
+   for(const k of [-1,1]){
+    part(a+k*.15,y+.34,b+k*step*.26,.19,.68,.22,0xf1e4cd,k*step)
+    part(a+k*.37,y+1.15+lift,b-k*step*.17,.15,.59,.19,shirt,-k*step)
+   }
+  }
+  const f=Math.min(u*4,4),p=Math.floor(f),seq=[0,1,2,foot?3:4,0,0]
+  let [x,z]=players[seq[p]], [bx,bz]=players[seq[p+1]]
+  const pass=Math.min(1,Math.max(0,(f-p-.22)/.78))
+  x+=(bx-x)*pass;z+=(bz-z)*pass+s*.54
+  let y=foot?.26+.55*Math.sin(pass*Math.PI):.28+Math.abs(Math.sin(g.t*8))*1.03+Math.sin(pass*Math.PI)
+  if(t>=.74){
+   const q=Math.min(1,(t-.74)/.16),after=Math.min(1,(t-.90)/.07)
+   x+=((g.hit?g.aim:foot?5.1:.94)-x)*q
+   z+=(s*L-z)*q+s*after*(foot?1:.15)
+   y=foot?.26+q*.8+4*q*(1-q)*1.25-after*.8:1.9+q*1.15+4*q*(1-q)*2.35-after*2.82
+  }
+  if(!foot&&t<.74)x+=.5
+  const [a,b]=world(x,z);ball.position.set(a,ground+y,b);ball.visible=true
+  if(t>=.9&&g.hit&&g.scored!==g.left){g.score[s>0?0:1]+=foot?1:2;g.scored=g.left}
+  if(t<.9)g.scored=null
+  const title=zone+name+'  '+g.score.join(' : ')
+  button.textContent=title
+  if(watch===g){
+   hud.hidden=false
+   hud.textContent=zone+name+'   红 '+g.score.join(' : ')+' 蓝  ·  '+(t>.9?(g.hit?(foot?'进球！':'得分！'):'未中'):t>.74?(foot?'射门':'投篮'):s>0?'红队进攻':'蓝队进攻')+'   ×'
+  }
+ }
+ return function(t,m,on){
+  minute=m
+  const dt=Math.min(.22,Math.max(0,t-prev));prev=t;n=0
+  if(!on||m<390||m>=1410){
+   hud.hidden=true;watch=null
+   for(const g of games){g.ball.visible=false;g.button.textContent=(g.foot?'足球':'篮球')+' · 观赛'}
+  }else for(const g of games)tick(g,dt)
+  squad.count=n
+  if(n){squad.instanceMatrix.needsUpdate=true;squad.instanceColor.needsUpdate=true}
+ }
 }
