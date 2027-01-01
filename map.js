@@ -163,9 +163,9 @@ const southLanes=[
   [729.9,174,6.98,75.1],[590,177.5,18,8.88],[611,139.71,65,7.97],[670,139.71,155,7.97],
   [824.52,122,7.39,65.4],[870.51,151.11,95,6.79],[888.01,185.8,7.47,182],
   [915.96,173.7,7.23,186.4],[891.55,210.19,54.5,5.03],[891,232.22,44,5.61],
-  [858.56,277.55,178,8.12],[706,277.55,106,8.43],[655.86,318.3,8.11,83.47],
+  [858.56,277.55,178,8.12],[706,277.55,106,8.43],[655.96,285.32,9.24,149.42],
   [802,320.6,6.92,84.61],[889,317.6,7.23,80.21],[713.63,358.15,365.1,8.39],
-  [761,351.6,197,4.9],[598.41,300,6.19,62.23],[597,342.1,5.29,34.51]
+  [761,351.6,197,4.9],[597.08,340.9,8.21,31.84],[582.96,349.03,29.18,3.61]
  ]
 const laneLines=[
  [[[551,189],[551,177]],2.37],
@@ -174,8 +174,8 @@ const laneLines=[
  [[[839.55,544.61],[839.55,515.75]],4.64],
  [[[839.55,574],[839.55,605]],11.04],
  [[[795.91,598.75],[795.91,605.86]],4.51],
- [[[504,196],[532,209],[556,233],[584,246],[598,269],[590,299]],4.86],
- [[[520,210],[516,286],[516,340],[576,343]],4.85],
+ [[[504,196],[532,209],[556,233],[582,243],[598.85,253.6],[598.4,267.4],[589.1,294.8],[587.1,300.35]],4.86],
+ [[[520,210],[516,286],[516,340],[543,344],[563,347.4],[568.6,349.03]],4.85],
  [[[515,262],[531,236],[551,222],[581,231],[594,230]],2.6]
 ]
 
@@ -184,7 +184,7 @@ const clearLanes=[...eastWalks,...westLanes,...southLanes,
  ...[370,403,437,470,502,534].map(z=>[226,z,57,3.25]),
  ...[351,382,412,442,472,503,532,562,590,617].map(z=>[430,z,39.3,3.47]),
  [748,114.7,10.03,45.77],[748,170.3,9.77,41.5],[748,222.7,18.52,62.72],
- [755.1,139.71,292.6,8.03],[750,94,296,8.85],[630.27,326,4.32,46.55]]
+ [755.1,139.71,292.6,8.03],[750,94,296,8.85],[636.8,345.75,30.6,2.23],[648.83,326.7,5.75,4.86],[643.85,293.15,14.65,12.05]]
 const bends=[]
 for(const [points,w] of laneLines)for(let i=1;i<points.length;i++){
  const [a,b]=points[i-1],[c,d]=points[i],u=c-a,v=d-b
@@ -444,7 +444,10 @@ function arcade(){
    p(k*18.45,y+.08,0,1.39,.35,19.3,ochre)
   }
  }
- roofSlab(x,z,18.6,37.75,15.21,0xccc6b4)
+ roofSlab(x,z,18.6,37.75,15.21,0xd8dad5)
+ p(-13.58,17.18,0,6.96,3.51,13.07,sand)
+ p(-13.58,19.02,0,7.36,.27,13.46,0xe5e5dd)
+ for(let j=0;j<3;j++)pane(-15.69+j*2.07,17.33,6.58,1.37,1.26,2,1)
  for(let i=-36;i<=36;i++)p(i*.51,16.03,9.34,.13,1.05,.26,sand)
  p(0,16.64,9.34,38.13,.23,.51,cream)
  p(0,4.61,9.8,6.93,.42,4.45,white)
@@ -598,10 +601,12 @@ function dreamGate(){
 
 // Satellite tracing in local image coordinates, rotated to match the south-up campus guide.
 const W=u=>1052-.64*u, U=v=>722-.64*v
-const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[594,297],[591,311],[582,339],[566,336],[547,337],[522,327]]
+const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[596.1,298.65],[594.86,305.21],[582.2,335.86],[572.9,333.54],[566,336],[547,337],[522,327]]
 // Construction satellite outline, registered by pavilion, pool and villa.
 // From the Changsha Road edge to the northern edge of the south parcel.
-const offEdge=[[490,190],[506,190],[538,202],[575,218],[613,232],[649,241],[626,315],[591,305],[566,351]]
+const offEdge=[[490,190],[506,190],[538,202],[575,218],[613,232],[649.65,245.8],
+ [646.9,253.6],[639.55,276.6],[631.34,299.88],[598.24,299.46],
+ [594.86,305.21],[582.2,335.86],[572.9,333.54],[567.14,348.45],[566,351]]
 const offLot=[...offEdge,[490,351]]
 function beyondSouth(u,v){
  if(u<490||u>649||v<190||v>351)return false
@@ -2207,7 +2212,7 @@ function collectGym(fn,parts=gymParts){
 }
 collectGym(()=>fitGroup(southGym,844,320,841.47,320.53,.94,1.02,.864))
 for(const obj of scene.children.slice(capturedGym+1))gymGroup.add(obj)
-fitGroup(arcade,636,322,639.49,326.07,.704,1.046,.835)
+fitGroup(arcade,636,322,639.44,325.54,.731,1.033,.835)
 // Five tiers, full-height stone base and a projecting canopy in the ground photographs.
 jinshan()
 dreamGate()
@@ -2767,17 +2772,19 @@ function southCourtyard(){
   for(let l=-3;l<=3;l++)box(X(506.8),2.82,Z(b+5*l),11.95,.12,.17,0xb5b29a)
  }
  for(let i=0;i<4;i++)ring(536+2.9*i,341.53-i*.45,5.73,0x547b6d,.45)
- shadeRoof(622,292,10,9.46,4.3,0x9cadad)
+ // Off-campus ground cover and tree belt behind the playing area (0433).
+ pad(616.5,295.22,28.8,7.72,0x9b997c,.24)
+ for(const [a,b,r] of [[604,279,3.3],[606,286,4.5],[611,287,3.4],[625,283,3.1],[627,288,4.1],[632,284,3.7],[634,277,3.8]]){
+  box(X(a),2.8,Z(b),.35,5.4,.35,0x76593e,2)
+  box(X(a),5.6,Z(b),r,r*.77,r,0x52794e,4)
+  for(let j=0;j<5;j++)box(X(a+Math.sin(j*2.4)*r*.66),5.8+j*.19,Z(b+Math.cos(j*2.4)*r*.66),r*.58,r*.53,r*.6,leafPalette[j+1],6)
+ }
+ shadeRoof(616.92,281.97,11.3,5.3,3.55,0x9cadad)
+ shadeRoof(618.37,276.75,8.62,3.97,3.3,0xb5c1c7)
  },estateParts)
 }
 
 const paving=0xc2c0b8
-// The satellite boundary crosses the end of the small court beside the arcade.
-const boundaryCourt=new T.Group(),courtParts=batches.map(()=>[])
-scene.add(boundaryCourt)
-const [p1,p2]=offEdge.slice(6,8)
-const cutNormal=new T.Vector3(p2[1]-p1[1],0,p1[0]-p2[0]).normalize()
-const courtPlane=new T.Plane().setFromNormalAndCoplanarPoint(cutNormal,new T.Vector3(X(p1[0]),0,Z(p1[1])))
 function southLayout(){
  // Measured junctions in 0220, 0414–0418, 0445, 0486 and 0506.
  pad(748,114.7,10.03,45.77,0xdedbd0,.31)
@@ -2821,13 +2828,7 @@ function southLayout(){
  shadeRoof(550,84,31.8,7.36,3.38,0x637e88)
  shadeRoof(846,84,31.8,7.36,3.38,0x607a84)
  // Side streets, T junctions, parallel bicycle parking and entrance courts.
- for(const [x,z,w,d] of southLanes){
-  if(x===598.41){
-   const edge=308
-   collectGym(()=>pad(x,(z-d/2+edge)/2,w,edge-z+d/2,paving,.31),estateParts)
-   pad(x,(z+d/2+edge)/2,w,z+d/2-edge,paving,.31)
-  }else pad(x,z,w,d,paving,.31)
- }
+ for(const [x,z,w,d] of southLanes)pad(x,z,w,d,paving,.31)
  for(const x of [598,616,690,707,799,809,837,848])for(let j=0;j<8;j++)pad(x+j*1.04,148,.59,5.57,0xb2887f,.35)
  for(let k of [1,-1]){
   pad(657+19*k,203.89,8.39,5.51,0x46824b,.38)
@@ -2842,18 +2843,50 @@ function southLayout(){
  }
  for(let z of [158,189,233,241,249])for(let x of [766,778])plant(X(x),Z(z),2.02,.29)
  for(let x of [788,799,810,856,867,878,886])for(let z of [263.55,286])plant(X(x),Z(z),2.26,.26)
- // Court immediately beside the arcade and the pale roof along its eastern edge.
- collectGym(()=>{
- pad(614,326,19.3,36.76,0x999e97,.37)
- for(let k of [-1,1]){
-  for(let j=0;j<11;j++)box(X(614+k*9.67),2.85,Z(307.83+j*3.66),.13,5.2,.13,0x465f58)
-  box(X(614+k*9.67),5.45,Z(326),.13,.17,36.86,0x536866)
-  pad(614+k*7.8,326,.15,31.04,0xe6e9df,.43)
+ // Rectified 0410–0412 and 0432–0434. Preserve the full fenced slab on campus.
+ const lo=604.35,hi=623.15,start=306.45,end=343.12,mid=(lo+hi)/2
+ pad(mid,(start+end)/2,hi-lo+.52,end-start+.52,0xaba79d,.345)
+ pad(mid,(start+end)/2,hi-lo,end-start,0xd9d1bd,.39)
+ // Faint slab joints, open access at the two paved landings.
+ for(let i=1;i<6;i++)pad(mid,start+i*(end-start)/6,hi-lo,.038,0xc3bda9,.402)
+ function fence(x,z,len,along){
+  const postCount=Math.ceil(len/3.3)
+  const bar=(u,y,w,h,d,c)=>box(X(x+(along?u:0)),y,Z(z+(along?0:u)),along?w:d,h,along?d:w,c)
+  for(let i=0;i<=postCount;i++)bar(len*i/postCount,2.35,.108,4.06,.108,0x395958)
+  for(const y of [.54,2.35,4.32])bar(len/2,y,len,.066,.066,0x456761)
+  for(let j=1;j<len*2;j++)bar(j*.5,2.41,.018,3.74,.018,0x78928c)
+  for(let j=1;j<8;j++)bar(len/2,.54+j*.47,len,.016,.016,0x78928c)
  }
- for(let z of [310.51,326,341.49])pad(614,z,15.68,.135,0xe7ebde,.44)
- shadeRoof(600.4,329,6.01,31.4,3.33,0xf4f3e7,true)
- pad(630.27,326,4.32,46.55,paving,.29)
- },courtParts)
+ fence(lo,start,hi-lo,true);fence(lo,end,14.4,true)
+ fence(lo,start,3.3,false);fence(lo,312.5,end-312.5,false)
+ fence(hi,start,end-start,false)
+ // Floodlights outside the fence at the corners and midpoints.
+ for(const a of [lo-1.04,hi+1.04])for(const b of [306,324.4,342.9]){
+  box(X(a),4.35,Z(b),.105,8.17,.105,0x9da7a3,2)
+  box(X(a),8.41,Z(b),.18,.12,1.82,0x617373)
+  for(const k of [-1,1])box(X(a),8.49,Z(b+k*.48),.55,.26,.72,0xe4ecea)
+ }
+ // White shelter with a solid rear wall and open bays on the court side.
+ pad(598.46,327.97,7.19,32.66,0xbdbdb6,.34)
+ shadeRoof(598.46,327.97,7.12,32.52,3.56,0xf1f4ee,true)
+ box(X(595.31),1.93,Z(327.97),.27,3.2,32.29,0xdddacd)
+ for(let j=0;j<=16;j++)box(X(601.59),1.91,Z(312.05+j*1.99),.21,3.24,.23,0xe3dfce)
+ pad(598.42,311.02,3.48,2.47,0xc6c8c0,.36)
+ pad(601.75,310.99,5.6,2.72,0xc6c8c0,.375)
+ pad(621.3,345.48,4.58,4.96,0xc9cdc6,.36)
+ pad(636.8,345.75,30.6,2.23,0xc7c9c2,.35)
+ pad(648.83,326.7,5.75,4.86,0xd6d3c9,.41)
+ // Tiled forecourt and its service cover, visible on 0432.
+ pad(643.85,293.15,14.65,12.05,0xc4cdca,.34)
+ for(let j=1;j<6;j++)pad(643.85,287.15+j*2,14.62,.045,0x9daba7,.352)
+ for(let j=1;j<7;j++)pad(636.52+j*2,293.15,.045,12,0x9daba7,.352)
+ box(X(643.15),.92,Z(293.4),1.61,1.23,1.47,0x9aa9aa)
+ // Newly planted trees in the narrow strip between the fence and arcade.
+ for(let j=0;j<7;j++){
+  const x=X(627.2+.38*Math.sin(j)),z=Z(311.4+j*4.63)
+  box(x,1.63,z,.115,2.95,.115,0x877358,2)
+  for(let k=0;k<3;k++)box(x+.28*Math.cos(2*k),2.47+.49*k,z+.28*Math.sin(2*k),1.17-k*.19,.51,1.1-k*.15,leafPalette[3+(j+k)%4],6)
+ }
  // Pair of low buildings either side of the side entrance seen by the gym.
  for(const k of [-1,1]){
   const x=898.4,z=277.23+k*17.92
@@ -3030,7 +3063,6 @@ collectGym(town,outside)
 const campusButton=document.getElementById('campusOnly')
 campusButton.onclick=()=>{
  surrounds.visible=!surrounds.visible
- r.localClippingEnabled=!surrounds.visible
  campusButton.setAttribute('aria-pressed',String(!surrounds.visible))
  campusButton.textContent=surrounds.visible?'仅看校园':'恢复周边'
  r.shadowMap.needsUpdate=true
@@ -3339,17 +3371,12 @@ function townColor(hex,type){
  return src.lerp(mixed,strength)
 }
 
-for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside],[estate,estateParts],[boundaryCourt,courtParts]])parts.forEach((items,k)=>{
+for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside],[estate,estateParts]])parts.forEach((items,k)=>{
  if(!items.length)return
  const cells=new Map()
  for(const row of items){const id=meshGroup(group,row).id+(k===2&&row[3]>3?":round:":":")+Math.floor(row[0]/200)+","+Math.floor(row[2]/200);if(!cells.has(id))cells.set(id,[]);cells.get(id).push(row)}
  for(const items of cells.values()){
  let mesh=new T.InstancedMesh(shapes[k],k===3?glow:k===5?contact:k===4||k===6?leaves:surface,items.length)
- if(group===boundaryCourt){
-  mesh.material=mesh.material.clone()
-  mesh.material.clippingPlanes=[courtPlane]
-  mesh.material.clipShadows=true
- }
  items.forEach(([x,y,z,w,h,d,c,angle],i)=>{const m=new T.Matrix4().makeScale(w,h,d);if(angle)m.premultiply(new T.Matrix4().makeRotationY(angle));mesh.setMatrixAt(i,m.setPosition(x,y,z));mesh.setColorAt(i,group===surrounds?townColor(c,k):new T.Color(c))})
  if(k===2&&items[0][3]>3)mesh.geometry=roundProfile;else if(lowPoly[k])canopyLOD.push([mesh,k])
  if(group!==surrounds)atmosphere.register(mesh,items,k)
@@ -3415,7 +3442,7 @@ const target=new T.Vector3(55,0,-69),pins=[
  ['东区宿舍',433,21,457,5],['体育馆',841.5,29.2,320.53,22],['唯物楼',656.6,102,178.47,14],
  ['东区运动场',312.8,3,458.61,0],['西区运动场',668.94,3,475.66,28],
  ['艺术楼',864,22,395,1],['艺德楼',796.64,54,211.43,12],['行政楼',692,19,624,2],
- ['西区花园',816,6,470,30],['东区庭院楼',215.5,20,589,0],['唯物楼背面',656.61,102,178.47,15],['近善楼',536.8,31.2,140.4,3],['三层拱廊楼',639.49,15,326,3],['北大门',748,10.5,696,2],['西区11栋',968.4,65,545.19,2],['东区双层亭',341,17,604,247],['东区柱廊',286.24,10.5,612,249],['江苏路全景',748,53,118,278],
+ ['西区花园',816,6,470,30],['东区庭院楼',215.5,20,589,0],['唯物楼背面',656.61,102,178.47,15],['近善楼',536.8,31.2,140.4,3],['三层拱廊楼',639.44,15,325.54,3],['北大门',748,10.5,696,2],['西区11栋',968.4,65,545.19,2],['东区双层亭',341,17,604,247],['东区柱廊',286.24,10.5,612,249],['江苏路全景',748,53,118,278],
  ['大礼堂',565.61,13,639,3],['服装楼',520.34,18,632.88,3],['艺德楼中庭',832,4,211.43,3],
  ['近善楼旁配套房',551.37,11.5,195.47,3],['南区运动场',735,4,326,3],['南区中轴',748,6,222,3],['南区楼高对照',714,45,205,3],['艺德楼与石景广场',776,7,272,3],['唯物楼背屏',657,9,82.5,15],['南北中轴',748,1,396,1],
  ['运动场南侧长廊楼',246,14,344,0],['校外池畔步道',593,3,240,3],['校外折桥水亭',627.79,7,259,3],
