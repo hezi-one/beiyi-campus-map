@@ -359,7 +359,7 @@ function row(x,z,n,dx,dz){for(let i=0;i<n;i++)tree(X(x+i*dx),Z(z+i*dz))}
 const buildings=[]
 function register(x,z,w,d,h,name='',pin=0){
  const zone=x<455?'东':z<355?'南':'西'
- const id=pin===37?'南17':zone+String(buildings.filter(b=>b.zone===zone).length+1).padStart(2,'0')
+ const id=zone+String(buildings.filter(b=>b.zone===zone).length+1).padStart(2,'0')
  buildings.push({id,zone,x:X(x),z:z-480,w,d,h,name,pin})
 }
 function hall(x,z,w,d,n=6){
@@ -599,11 +599,24 @@ function dreamGate(){
 // Satellite tracing in local image coordinates, rotated to match the south-up campus guide.
 const W=u=>1052-.64*u, U=v=>722-.64*v
 const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[594,297],[591,311],[582,339],[566,336],[547,337],[522,327]]
+// Construction satellite outline, registered by pavilion, pool and villa.
+// From the Changsha Road edge to the northern edge of the south parcel.
+const offEdge=[[490,190],[506,190],[538,202],[575,218],[613,232],[649,241],[626,315],[591,305],[566,351]]
+const offLot=[...offEdge,[490,351]]
+function beyondSouth(u,v){
+ if(u<490||u>649||v<190||v>351)return false
+ let inside=false
+ for(let j=0,i=offLot.length-1;j<offLot.length;i=j++){
+  const [a,b]=offLot[i],[c,d]=offLot[j]
+  if((b>v)!==(d>v)&&u<a+(c-a)*(v-b)/(d-b))inside=!inside
+ }
+ return inside
+}
 let southTurf
 function parcel(x,z,w,d,c,exclude){
  if(exclude){
-  const border=new T.Shape([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>new T.Vector2(i*w/2,j*d/2)))
-  border.holes.push(new T.Path(exclude.map(([u,v])=>new T.Vector2(u-x,z-v))))
+  const outline=[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],...exclude.slice().reverse()]
+  const border=new T.Shape(outline.map(([u,v])=>new T.Vector2(u-x,z-v)))
   for(const [top,depth,tint] of [[-.5,11,0x75948a],[0,.5,c]]){
    const geometry=new T.ExtrudeGeometry(border,{depth,bevelEnabled:false})
    geometry.rotateX(-Math.PI/2);geometry.translate(X(x),top-depth,Z(z))
@@ -1500,7 +1513,7 @@ for(const [x1,y1,x2,y2] of [[338,225,370,250],[318,340,356,349],[358,396,382,407
  }
 }
 // South campus
-parcel(705,212,430,278,0x879d64,wall)
+parcel(705,212,430,278,0x879d64,offEdge)
 // Photo-based elevations. All distances are local model units.
 function lettering(text,x,y,z,w,h,color,background){
  const surface=document.createElement('canvas');surface.width=Math.round(176*w/h);surface.height=176
@@ -2687,7 +2700,7 @@ function southCourtyard(){
  collectGym(()=>{
  // Visible perimeter in the registered south orthophotos. Corners behind trees are interpolated.
 
- const outsideLot=new T.Shape(wall.map(([u,v])=>new T.Vector2(u,-v)))
+ const outsideLot=new T.Shape(offLot.map(([u,v])=>new T.Vector2(u,-v)))
  const lot=new T.Mesh(new T.ExtrudeGeometry(outsideLot,{depth:11.6,bevelEnabled:false}),new T.MeshLambertMaterial({color:0xa8b593}))
  lot.rotation.x=-Math.PI/2;lot.position.set(X(0),-11.5,Z(0));lot.receiveShadow=true;estate.add(lot)
  for(let j=0;j<wall.length;j++){
@@ -2712,12 +2725,13 @@ function southCourtyard(){
   }
   for(let j=-3;j<=3;j++)box(X(a-s*1.8),.89,Z(v+j*.87),.6,.63,.52,0xafb54d,6)
  }
+ collectGym(()=>{
  // Form the pool directly from its irregular edge and match the jogs in the crossing.
  const shore=[[584,237],[587,231],[594,230],[602,234],[610,234],[620,240],[627,243],[639,251],[643,260],[640,270],[635,273],[623,268],[618,261],[611,261],[598,252],[589,247]]
  const curve=new T.CatmullRomCurve3(shore.map(([a,b])=>new T.Vector3(a,0,b)),true)
  const edge=curve.getSpacedPoints(102),shape=new T.Shape(edge.map(v=>new T.Vector2(v.x,-v.z)))
  const pond=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshPhongMaterial({color:0x28585a,specular:0x799595,shininess:42}))
- pond.rotation.x=-Math.PI/2;pond.position.set(X(0),.71,Z(0));pond.receiveShadow=true;scene.add(pond)
+ pond.rotation.x=-Math.PI/2;pond.position.set(X(0),.71,Z(0));pond.receiveShadow=true;estate.add(pond)
  for(let i=0;i<edge.length;i++){
   const t=edge[i];ring(t.x,t.z,1.83,0xc7bfa9,.52)
   if(i%4===0&&i<82)plant(X(t.x+2.41*Math.sign(t.x-614)),Z(t.z+2.81*Math.sign(t.z-249)),2.09+detail(),detail()*.59)
@@ -2739,8 +2753,7 @@ function southCourtyard(){
  ring(qx,qz,4.11,0xdcc9a7,1.29)
  for(let j=0;j<6;j++)box(X(qx+Math.cos(Math.PI*j/3)*3.25),3.09,Z(qz+Math.sin(Math.PI*j/3)*3.25),.34,4.06,.34,0x7b3929,2)
  const roof=new T.Mesh(new T.ConeGeometry(4.99,2.75,6),new T.MeshLambertMaterial({color:terra,flatShading:true}))
- roof.position.set(X(qx),6.38,Z(qz));roof.castShadow=true;scene.add(roof)
- buildingAt(qx,qz,8.3,8.3,7.77,'折桥水亭',37)
+ roof.position.set(X(qx),6.38,Z(qz));roof.castShadow=true;estate.add(roof)
  strip(...laneLines[6],0xbab7a8,.38)
  strip(...laneLines[7],0xbeb9a9,.37)
  strip(...laneLines[8],0xd1ae92,.35)
@@ -2755,9 +2768,16 @@ function southCourtyard(){
  }
  for(let i=0;i<4;i++)ring(536+2.9*i,341.53-i*.45,5.73,0x547b6d,.45)
  shadeRoof(622,292,10,9.46,4.3,0x9cadad)
+ },estateParts)
 }
 
 const paving=0xc2c0b8
+// The satellite boundary crosses the end of the small court beside the arcade.
+const boundaryCourt=new T.Group(),courtParts=batches.map(()=>[])
+scene.add(boundaryCourt)
+const [p1,p2]=offEdge.slice(6,8)
+const cutNormal=new T.Vector3(p2[1]-p1[1],0,p1[0]-p2[0]).normalize()
+const courtPlane=new T.Plane().setFromNormalAndCoplanarPoint(cutNormal,new T.Vector3(X(p1[0]),0,Z(p1[1])))
 function southLayout(){
  // Measured junctions in 0220, 0414–0418, 0445, 0486 and 0506.
  pad(748,114.7,10.03,45.77,0xdedbd0,.31)
@@ -2801,7 +2821,13 @@ function southLayout(){
  shadeRoof(550,84,31.8,7.36,3.38,0x637e88)
  shadeRoof(846,84,31.8,7.36,3.38,0x607a84)
  // Side streets, T junctions, parallel bicycle parking and entrance courts.
- for(const [x,z,w,d] of southLanes)pad(x,z,w,d,paving,.31)
+ for(const [x,z,w,d] of southLanes){
+  if(x===598.41){
+   const edge=308
+   collectGym(()=>pad(x,(z-d/2+edge)/2,w,edge-z+d/2,paving,.31),estateParts)
+   pad(x,(z+d/2+edge)/2,w,z+d/2-edge,paving,.31)
+  }else pad(x,z,w,d,paving,.31)
+ }
  for(const x of [598,616,690,707,799,809,837,848])for(let j=0;j<8;j++)pad(x+j*1.04,148,.59,5.57,0xb2887f,.35)
  for(let k of [1,-1]){
   pad(657+19*k,203.89,8.39,5.51,0x46824b,.38)
@@ -2817,6 +2843,7 @@ function southLayout(){
  for(let z of [158,189,233,241,249])for(let x of [766,778])plant(X(x),Z(z),2.02,.29)
  for(let x of [788,799,810,856,867,878,886])for(let z of [263.55,286])plant(X(x),Z(z),2.26,.26)
  // Court immediately beside the arcade and the pale roof along its eastern edge.
+ collectGym(()=>{
  pad(614,326,19.3,36.76,0x999e97,.37)
  for(let k of [-1,1]){
   for(let j=0;j<11;j++)box(X(614+k*9.67),2.85,Z(307.83+j*3.66),.13,5.2,.13,0x465f58)
@@ -2826,6 +2853,7 @@ function southLayout(){
  for(let z of [310.51,326,341.49])pad(614,z,15.68,.135,0xe7ebde,.44)
  shadeRoof(600.4,329,6.01,31.4,3.33,0xf4f3e7,true)
  pad(630.27,326,4.32,46.55,paving,.29)
+ },courtParts)
  // Pair of low buildings either side of the side entrance seen by the gym.
  for(const k of [-1,1]){
   const x=898.4,z=277.23+k*17.92
@@ -2842,6 +2870,16 @@ function southLayout(){
 }
 southLayout()
 southCourtyard()
+// Assign the remaining perimeter plantings and their shadows to the same switch.
+for(const parts of batches.keys()){
+ const keep=[]
+ for(const item of batches[parts]){
+  const [a,y,b,w,h,depth]=item
+  if(w<30&&depth<30&&beyondSouth(a+540,b+480))estateParts[parts].push(item)
+  else keep.push(item)
+ }
+ batches[parts]=keep
+}
 
 
 for(const [id,name,pin] of [['西07','图书馆',6],['西10','艺术楼',12],['西06','行政楼',14]]){
@@ -2992,6 +3030,7 @@ collectGym(town,outside)
 const campusButton=document.getElementById('campusOnly')
 campusButton.onclick=()=>{
  surrounds.visible=!surrounds.visible
+ r.localClippingEnabled=!surrounds.visible
  campusButton.setAttribute('aria-pressed',String(!surrounds.visible))
  campusButton.textContent=surrounds.visible?'仅看校园':'恢复周边'
  r.shadowMap.needsUpdate=true
@@ -3300,12 +3339,17 @@ function townColor(hex,type){
  return src.lerp(mixed,strength)
 }
 
-for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside],[estate,estateParts]])parts.forEach((items,k)=>{
+for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside],[estate,estateParts],[boundaryCourt,courtParts]])parts.forEach((items,k)=>{
  if(!items.length)return
  const cells=new Map()
  for(const row of items){const id=meshGroup(group,row).id+(k===2&&row[3]>3?":round:":":")+Math.floor(row[0]/200)+","+Math.floor(row[2]/200);if(!cells.has(id))cells.set(id,[]);cells.get(id).push(row)}
  for(const items of cells.values()){
  let mesh=new T.InstancedMesh(shapes[k],k===3?glow:k===5?contact:k===4||k===6?leaves:surface,items.length)
+ if(group===boundaryCourt){
+  mesh.material=mesh.material.clone()
+  mesh.material.clippingPlanes=[courtPlane]
+  mesh.material.clipShadows=true
+ }
  items.forEach(([x,y,z,w,h,d,c,angle],i)=>{const m=new T.Matrix4().makeScale(w,h,d);if(angle)m.premultiply(new T.Matrix4().makeRotationY(angle));mesh.setMatrixAt(i,m.setPosition(x,y,z));mesh.setColorAt(i,group===surrounds?townColor(c,k):new T.Color(c))})
  if(k===2&&items[0][3]>3)mesh.geometry=roundProfile;else if(lowPoly[k])canopyLOD.push([mesh,k])
  if(group!==surrounds)atmosphere.register(mesh,items,k)
@@ -3374,7 +3418,7 @@ const target=new T.Vector3(55,0,-69),pins=[
  ['西区花园',816,6,470,30],['东区庭院楼',215.5,20,589,0],['唯物楼背面',656.61,102,178.47,15],['近善楼',536.8,31.2,140.4,3],['三层拱廊楼',639.49,15,326,3],['北大门',748,10.5,696,2],['西区11栋',968.4,65,545.19,2],['东区双层亭',341,17,604,247],['东区柱廊',286.24,10.5,612,249],['江苏路全景',748,53,118,278],
  ['大礼堂',565.61,13,639,3],['服装楼',520.34,18,632.88,3],['艺德楼中庭',832,4,211.43,3],
  ['近善楼旁配套房',551.37,11.5,195.47,3],['南区运动场',735,4,326,3],['南区中轴',748,6,222,3],['南区楼高对照',714,45,205,3],['艺德楼与石景广场',776,7,272,3],['唯物楼背屏',657,9,82.5,15],['南北中轴',748,1,396,1],
- ['运动场南侧长廊楼',246,14,344,0],['南区池畔步道',593,3,240,3],['折桥水亭',627.79,7,259,3],
+ ['运动场南侧长廊楼',246,14,344,0],['校外池畔步道',593,3,240,3],['校外折桥水亭',627.79,7,259,3],
  ['东区林间球场',387,4,460,0],['东区场边宿舍',226,25,453,0],['东区教学楼',268,24,663,0],['西区宿舍群',570,24,516,1],['西区食堂',565,20,410,1],['公德楼',838,24,643,1],['伦理楼',666,23,659,1],['西区林间球场',792,5,425,1],['西区沿街场馆',552,11,678,1],['石景广场 · 肯登攀',748,5,285.27,72],
  ...stoneTours.map(([label,,,[x,y,z],,photo])=>['景石 · '+label,x,y,z,photo])
 
@@ -3581,7 +3625,7 @@ function draw(){
  const used=[]
  pins.forEach(([b,p],i)=>{
  let v=p.clone().project(cam),x=(1+v.x)*W/2,y=(1-v.y)*H/2-14
- b.hidden=document.body.classList.contains("all-names")||!labels||spot.selectedIndex>=27||(i>=26&&i!==27&&![35,36,37,38,41,42,43].includes(i))||(spot.selectedIndex===3&&i>=3&&p.z>Z(350))||(spot.selectedIndex===20&&pitch<.7)||(spot.selectedIndex===5&&pitch>1.15)||x<40||x>W-40||y<48||y>H-80||(spot.selectedIndex?(spot.selectedIndex<=3?(i<3||Math.abs(p.x-target.x)>[0,154,275,223][spot.selectedIndex]||Math.abs(p.z-target.z)>[0,203,181,140][spot.selectedIndex]):spot.selectedIndex!==i+1):i>2||used.some(([a,c])=>Math.abs(a-x)<74&&Math.abs(c-y)<38))
+ b.hidden=(!surrounds.visible&&(i===35||i===36))||document.body.classList.contains("all-names")||!labels||spot.selectedIndex>=27||(i>=26&&i!==27&&![35,36,37,38,41,42,43].includes(i))||(spot.selectedIndex===3&&i>=3&&p.z>Z(350))||(spot.selectedIndex===20&&pitch<.7)||(spot.selectedIndex===5&&pitch>1.15)||x<40||x>W-40||y<48||y>H-80||(spot.selectedIndex?(spot.selectedIndex<=3?(i<3||Math.abs(p.x-target.x)>[0,154,275,223][spot.selectedIndex]||Math.abs(p.z-target.z)>[0,203,181,140][spot.selectedIndex]):spot.selectedIndex!==i+1):i>2||used.some(([a,c])=>Math.abs(a-x)<74&&Math.abs(c-y)<38))
  const labelWidth=Math.min(164,Array.from(b.textContent).length*(W<700?11:13)+(W<700?17:31))
  if(!b.hidden&&used.some(([a,c,w])=>Math.abs(a-x)<(w+labelWidth)*.5+5&&Math.abs(c-y)<(W<700?30:39)))b.hidden=true
  if(spot.selectedIndex===15&&pitch>1.5)b.hidden=true
