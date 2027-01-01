@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>北艺漫游 · 北海艺术设计学院 · V25 林荫道与赛事 · 三校区公开地图版</title>
+<title>北艺漫游 · 北海艺术设计学院 · V26 校园日常 · 三校区公开地图版</title>
 <meta name="description" content="从西区北大门、东区运动场到南区圆梦门。浏览北海艺术设计学院三校区互动地图，探索三维校园与校园时刻。非官方示意图。">
 <style>*{box-sizing:border-box}
 :root{--bg:rgba(32,35,36,.94);--fg:#fbfaf5;--sub:#d0d0c9;--milk:#fcfaf3;--quiet:#ffffff17;--line:#ffffff20;--margin:20px;--bottom:max(20px,env(safe-area-inset-bottom));--top:max(20px,env(safe-area-inset-top));--serif:"STSong","Songti SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;--shadow:0 3px 12px #10161124,0 13px 38px #10161017;--pad:18px}
@@ -385,7 +385,7 @@ body.onFoot:before,body.onFoot:after{opacity:0}
 @media(max-width:375px){#pickInfo #placeName{font-size:14px}#pickInfo #shotLink img{width:56px;min-width:44px;height:65px}.placeLinks{gap:4px}}
 
 
-#games{display:flex;gap:6px;margin:7px 0 2px}
+#campusEvent{width:100%;min-height:32px;margin-top:6px;border-radius:9px;color:#164943;background:#ddf0e8;padding:4px 9px;border:0;font:inherit;font-size:13px}#games{display:flex;gap:6px;margin:7px 0 2px}
 #games button{flex:1;background:#12695f;color:white;font-size:12px;border-radius:10px;padding:9px 2px;font-weight:600;font-variant-numeric:tabular-nums}
 #games button:hover{background:#094c45}
 #matchHud{position:fixed;top:max(70px,calc(env(safe-area-inset-top) + 56px));left:50%;transform:translateX(-50%);background:#103d3bee;color:white;padding:10px 17px;z-index:6;border-radius:22px;font-size:13px;white-space:pre;font-weight:600;font-variant-numeric:tabular-nums}
@@ -449,7 +449,7 @@ body.onFoot:before,body.onFoot:after{opacity:0}
   <div class="head"><h2>漫游北艺</h2><button data-dismiss aria-label="关闭地点一览"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 5.4 13.2 13.2M5.4 18.6 18.6 5.4"/></svg></button></div>
   <label id="findPlace"><svg class="icon search" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.7"/><path d="m15.2 15.2 5.5 5.5"/></svg><input type="search" id="searchPlace" aria-label="搜索楼名、景石或编号" placeholder="搜索楼名、景石或编号"></label>
   <div class="cl-tabs" id="locTabs"><button data-zone="0">全校</button><button data-zone="3">南区</button><button data-zone="2">西区</button><button data-zone="1">东区</button></div>
-  <div id="games"><button id="watchFootball">足球 · 观赛</button><button id="watchBasket">篮球 · 观赛</button></div><div id="destinations"></div>
+  <select id="campusEvent" aria-label="预览校园活动"></select><div id="games"><button id="watchFootball">足球 · 观赛</button><button id="watchBasket">篮球 · 观赛</button></div><div id="destinations"></div>
   <div class="placeActions"><button id="quickNames" aria-pressed="false"><svg class="icon tag" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-4.2L12 20.5 9.2 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM7.1 9H17M7.1 12.8h6.6"/></svg>全部楼名</button><button id="quickFocus" aria-pressed="false"><svg class="icon campus" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 21h21M3 21V9h4.5m9 0H21v12M7.5 21V6l4.5-3.5L16.5 6v15m-6-1v-5.8a1.5 1.5 0 1 1 3 0V20M5 12.6v2.8m14-2.8v2.8"/><circle cx="12" cy="8.2" r="1.4"/></svg>仅看校园</button></div>
  </section>
  <section id="climate" class="sheet float" hidden aria-label="时间与天气">
@@ -489,7 +489,7 @@ body.onFoot:before,body.onFoot:after{opacity:0}
   <div><small id="placeZone"></small><strong id="placeName"></strong><div class="placeLinks"><button id="compare">看航拍</button><button id="placeFocus">近看</button><button hidden id="walkLook" aria-pressed="false" title="切换地面视角，拖动环顾，滚轮或双指调节视野">地面视角</button><button id="placeEdit">标注</button></div></div>
  </section>
  <div id="gateAngles" class="float" role="group" aria-label="北大门取景" hidden><button>正面</button><button>公安岗</button><button>值班亭</button><button>背面</button><button>航拍</button><button>看实拍</button></div>
- <section id="credits"><span id="siteVisits" class="site-visits" title="GoatCounter 无 Cookie 的访问统计；重复访问会按会话去重，数字可能延迟更新。"><span aria-hidden="true">◉</span> <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" aria-label="累计访问：统计隐私说明">累计访问</a> <b id="siteVisitsValue" aria-live="polite">待更新</b></span><small>北艺漫游 V25 · 非官方校园示意<br>实景照片暂不开放 · 周边参考 Esri World Imagery</small><span id="ruler"></span></section>
+ <section id="credits"><span id="siteVisits" class="site-visits" title="GoatCounter 无 Cookie 的访问统计；重复访问会按会话去重，数字可能延迟更新。"><span aria-hidden="true">◉</span> <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" aria-label="累计访问：统计隐私说明">累计访问</a> <b id="siteVisitsValue" aria-live="polite">待更新</b></span><small>北艺漫游 V26 · 非官方校园示意<br>实景照片暂不开放 · 周边参考 Esri World Imagery</small><span id="ruler"></span></section>
  <select id="spot" hidden aria-label="地标"><option>三校区全景</option></select>
  <span id="hoverName" hidden></span>
 </div>
@@ -544,7 +544,7 @@ body.onFoot:before,body.onFoot:after{opacity:0}
 <div class="row"><button id="outB">导出 JSON</button><button id="inB">导入 JSON</button><button id="csvB">导出表格</button></div>
 <input hidden type="file" accept=".json" id="loadB">
 </section>
-<button id="matchHud" hidden title="关闭比分牌"></button><script src="three.js"></script><script src="life.js?v=25"></script><script src="map.js?v=25"></script><script src="catalog.js"></script><script src="editor.js"></script>
+<button id="matchHud" hidden title="关闭比分牌"></button><script src="three.js"></script><script src="life.js?v=26"></script><script src="map.js?v=26"></script><script src="catalog.js"></script><script src="editor.js"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id)
@@ -773,7 +773,7 @@ function updatePick(n,b){
  const z=b?zoneNames.findIndex(a=>a.startsWith(b.zone)):findZone(n)
  $('placeZone').textContent=zoneNames[z]+(b&&!editor.label(b)?' · 待标注':' · '+(b?editor.code(b):stoneView(n)?stoneView(n)[0].split(' · ')[0]:'校园地标'))
  $('placeName').textContent=name;$('placeName').title=name
- const anchor=refs[n]?photos.aerialIndex(refs[n]):pins[n-1]?.[2]
+ const anchor=n===36?24:refs[n]?photos.aerialIndex(refs[n]):pins[n-1]?.[2]
  const station=n||b?.pin
  const scenePhoto=street.views[station]?.[3]
  const ground=scenePhoto>1000?photos.aerialIndex(scenePhoto):scenePhoto

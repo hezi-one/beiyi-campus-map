@@ -211,15 +211,29 @@ function plant(x,z,a,t){
  const omit=gap<1.05||nearStone(x,z,Math.min(a*.9,3.4),3.3)||nearStonePath(x,z,Math.min(3.3,a))
  const saved=omit?batches.map(b=>b.length):null
  const k=detail(),slim=k<.19, radius=Math.min(a*(slim?.84:1.3),(gap+.36)/1.61),height=a*(slim?2.39:1.24)
+ // Ground 082: young layered trees with stakes. 109/137: broad mature shade crowns.
+ const young=x+540>490&&x+540<590&&z+480<198
+ const broad=x+540>500&&z+480>380&&z+480<680&&!slim
+ if(!omit&&young){
+  const H=4.3+k*2.2,R=Math.min(radius,2.1)
+  box(x,H/2,z,.16,H,.16,0x92755b,2)
+  for(let j=0;j<4;j++){
+   const u=H-j*.83,w=R*(.49+j*.15)
+   box(x,u,z,w,.43,w*.87,leafPalette[(j+3)%7],6)
+   for(let s of [-1,1])box(x+s*w*.51,u+.22,z+s*.23,w*.4,.36,w*.56,leafPalette[(j+4)%7],6)
+  }
+  for(const s of [-1,1])box(x+s*.38,1.15,z,.075,2.3,.075,0x956c45)
+  box(x,1.97,z,.96,.09,.1,0x6b5442)
+ }
  const base=2.25+detail()*1.9,mid=base+height*.83
  const color=leafPalette[Math.min(7,slim?Math.floor(t*2):Math.floor(t*8))]
  shade(x,z,radius*3.7,radius*3.7)
- box(x,mid*.46,z,.36,mid*.92,.36,0x66503d,2)
- box(x,mid,z,radius,height,radius,color,4)
+ if(!young)box(x,mid*.46,z,.36,mid*.92,.36,0x66503d,2)
+ if(!young)box(x,mid,z,radius,height*(broad?.72:1),radius,color,4)
  for(let i=0;i<7;i++){
   let angle=i*2.4+k*8, yy=i/7-.46, rr=radius*(.56+detail()*.22)*(slim?1-yy:1)
   let scale=radius*(.48+detail()*.25)
-  box(x+Math.sin(angle)*rr,mid+height*yy,z+Math.cos(angle)*rr,scale,scale*(slim?1.72:1.08),scale,color,6)
+  if(!young)box(x+Math.sin(angle)*rr,mid+height*yy*(broad?.62:1),z+Math.cos(angle)*rr,scale,scale*(slim?1.72:1.08),scale,color,6)
  }
  if(k>.6)for(let j=0;j<3;j++)box(x+detail()*4-2,1,z+detail()*4-2,1.45,1.05,1.45,leafPalette[j+1],6)
  if(omit)batches.forEach((b,i)=>b.length=saved[i])
@@ -345,7 +359,7 @@ function row(x,z,n,dx,dz){for(let i=0;i<n;i++)tree(X(x+i*dx),Z(z+i*dz))}
 const buildings=[]
 function register(x,z,w,d,h,name='',pin=0){
  const zone=x<455?'东':z<355?'南':'西'
- const id=zone+String(buildings.filter(b=>b.zone===zone).length+1).padStart(2,'0')
+ const id=pin===37?'南17':zone+String(buildings.filter(b=>b.zone===zone).length+1).padStart(2,'0')
  buildings.push({id,zone,x:X(x),z:z-480,w,d,h,name,pin})
 }
 function hall(x,z,w,d,n=6){
@@ -632,6 +646,25 @@ function track(x,z,r,l,east){
  for(let i=0;i<6500;i++){
   c.fillStyle=noise()>.5?'#ead6a314':east?'#74834315':'#675b4916'
   c.beginPath();c.ellipse((noise()-.5)*2*r,(noise()-.5)*h,.28+noise()*2.4,.35+noise()*1.56,noise()*3,0,Math.PI*2);c.fill()
+ }
+ const half=east?50.7:43.2,sideLine=east?31:29
+ c.strokeStyle='#fff7dd';c.lineWidth=.21;c.fillStyle='#fff7dd'
+ c.strokeRect(-sideLine,-half,sideLine*2,half*2)
+ c.beginPath();c.moveTo(-sideLine,0);c.lineTo(sideLine,0);c.stroke()
+ c.beginPath();c.arc(0,0,9.15,0,Math.PI*2);c.stroke()
+ c.fillRect(-.25,-.25,.5,.5)
+ for(const s of [-1,1]){
+  c.save();c.scale(1,s)
+  for(const [a,b] of [[20.2,16.5],[9.3,5.5]])c.strokeRect(-a,half-b,2*a,b)
+  c.fillRect(-.25,half-11.25,.5,.5)
+  c.beginPath();c.arc(0,half-11,9.15,Math.PI+.65,Math.PI*2-.65);c.stroke()
+  for(const k of [-1,1]){
+   const A=X(x+k*sideLine),B=Z(z+s*half)
+   box(A,1.54,B,.08,1.94,.08,white)
+   box(A+k*.37,2.29,B,.74,.46,.065,0xf5552c)
+   c.save();c.scale(k,1);c.beginPath();c.arc(sideLine,half,1,Math.PI,1.5*Math.PI);c.stroke();c.restore()
+  }
+  c.restore()
  }
  if(!east){
   c.fillStyle='#694e49';c.fillRect(-31.1,-l-8,61.1,1.29)
@@ -2574,62 +2607,37 @@ westPlanting()
 // The red roof, covered court, zigzag bridge and small pavilion are visible in DJI 0433–0435.
 // Descriptive labels only. No assumption about the site's owner or building use.
 function southCourtyard(){
- const terra=0xb35f47,paint=0xe7c7a1,cap=0xd47c5c,ang=.359,x=566.9,z=282.86
- const uv=(a,b)=>[x+a*Math.cos(ang)-b*Math.sin(ang),z+b*Math.cos(ang)+a*Math.sin(ang)]
- const piece=(a,y,b,w,h,d,c)=>{
-  const [px,pz]=uv(a,b);batches[0].push([X(px),y,Z(pz),w,h,d,c,-ang])
+ const terra=0xb35f47
+ // Preserve the detail stream for the rest of the campus.
+ for(let j=0;j<14;j++){
+  detail();detail();const seed=detail();detail()
+  for(let i=0;i<14+(seed>.6?6:0);i++)detail()
  }
- function hip(a,b,w,d,y,h){
-  const pts=[],tints=[],ox=Math.max(0,(w-d)*.5),oz=Math.max(0,(d-w)*.5)
-  const corners=[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,0,d/2],[-w/2,0,d/2]]
-  const ridge=[[-ox,h,-oz],[ox,h,-oz],[ox,h,oz],[-ox,h,oz]]
-  for(let i=0;i<4;i++){
-   const j=(i+1)%4
-   for(const v of [corners[i],ridge[i],corners[j],corners[j],ridge[i],ridge[j]])pts.push(...v)
-   for(let n=0;n<6;n++)tints.push(1-i*.019,.97-i*.023,.92-i*.025)
-  }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.computeVertexNormals()
-  const roof=new T.Mesh(geo,new T.MeshLambertMaterial({color:0xc96950,vertexColors:true,side:T.DoubleSide}))
-  const [px,pz]=uv(a,b);roof.position.set(X(px),y,Z(pz));roof.rotation.y=-ang;roof.receiveShadow=roof.castShadow=true;scene.add(roof)
-  piece(a,y-.09,b,w+.06,.31,d+.06,terra)
-  piece(a,y+h,b,ox*2+.44,.26,oz*2+.44,cap)
+ // Visible perimeter in the registered south orthophotos. Corners behind trees are interpolated.
+ const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[594,297],[591,311],[582,339],[566,336],[547,337],[522,327]]
+ const outsideLot=new T.Shape(wall.map(([u,v])=>new T.Vector2(u,-v)))
+ const lot=new T.Mesh(new T.ShapeGeometry(outsideLot),new T.MeshLambertMaterial({color:0xa8b593}))
+ lot.rotation.x=-Math.PI/2;lot.position.set(X(0),.46,Z(0));lot.receiveShadow=true;scene.add(lot)
+ for(let j=0;j<wall.length;j++){
+  const [a,b]=wall[j],[u,v]=wall[(j+1)%wall.length],l=Math.hypot(u-a,v-b),angle=-Math.atan2(v-b,u-a)
+  for(const [y,h,w,c] of [[1.13,1.75,.27,0xcabfa8],[2.05,.13,.43,0x717870]])
+   batches[0].push([X((a+u)/2),y,Z((b+v)/2),l+.16,h,w,c,angle])
+  const N=Math.ceil(l/5)
+  for(let i=0;i<N;i++)box(X(a+(u-a)*i/N),1.24,Z(b+(v-b)*i/N),.46,2,.46,0xaca899)
  }
- function wing(a,b,w,d,h,n){
-  const floors=h/n
-  piece(a,h/2,b,w,h,d,paint)
-  for(const k of [-1,1]){
-   const m=Math.round(w/3.46),l=Math.round(d/3.46)
-   for(let j=0;j<n;j++){
-    for(let i=0;i<m;i++)piece(a+(i-(m-1)/2)*w/m,(j+.56)*floors,b+k*(d/2+.08),2.03,2.15,.18,0x465259)
-    for(let i=0;i<l;i++)piece(a+k*(w/2+.07),(j+.56)*floors,b+(i-(l-1)/2)*d/l,.16,2.15,1.99,0x445359)
-    piece(a,.51+j*floors,b+k*(d/2+.08),w+.34,.24,.42,0xf0d3ac)
-    piece(a+k*(w/2+.08),.51+j*floors,b,.41,.23,d+.33,0xe7ceae)
+ // Ground 042 and 068: broad, upright banana-like foliage and gold edging.
+ for(const s of [-1,1])for(const v of [228,235,242,249]){
+  const a=748+13.6*s
+  if(nearStone(X(a),Z(v),2,3)||curbGap(X(a),Z(v))<2)continue
+  for(let j=0;j<11;j++){
+   const t=j*2.4+v,r=.59+(j%4)*.18,H=1.65+(j%5)*.47
+   const tint=[0x498441,0x759f3c,0x438051][j%3]
+   for(let l=0;l<4;l++){
+    const t0=(l+1)/4,reach=t0*t0*r
+    batches[6].push([X(a+Math.sin(t)*reach),.36+H*(t0-.19*t0*t0),Z(v+Math.cos(t)*reach),.22,H*.19,.31,tint,t])
    }
   }
-  hip(a,b,w+1.09,d+1.09,h,Math.min(3.16,w*.23))
- }
- const main=buildingAt(x,z,39.1,37.6,17,'红顶院落',36);main.rot=-ang
- pad(x,z,48,47,0xadab94,.22)
- piece(0,.33,-6,17.4,.29,19.31,0xb38b75)
- for(let a of [-12.73,12.73]){
-  wing(a,0,12,34.08,13.65,4)
-  for(let k of [-1,1])wing(a*1.37,k*11.03,4.6,6,13.85,4)
-  for(let b of [-6,3,10])for(let k of [-1,1]){
-   piece(a+3.2*k,15.13,b,1.79,1.41,2.35,terra);hip(a+3.2*k,b,2.49,2.48,15.77,.94)
-  }
- }
- wing(0,10.39,25.7,13.22,13.72,4);wing(-16.74,22.8,11.46,12.51,9.57,3)
- wing(0,-17.34,10.47,3.5,8.01,2)
- piece(0,4.23,-22.21,9.7,.68,7,terra)
- for(const k of [-1,1])piece(k*4.13,2.11,-24,.45,4.26,.51,0xe8d5b1)
- piece(7.34,2.03,33.78,16.4,4,25.81,0xb4a694)
- piece(7.34,4.26,33.78,17.33,.52,26.48,0x908c80)
- piece(6.34,5.31,33.16,7.32,.42,22.04,0x4eb2cc)
- for(let j=-5;j<=5;j++)piece(6.34,5.55,33.16+1.93*j,7.4,.09,.13,0x9bcbd0)
- for(let j=0;j<6;j++)piece(18.98,4.59,21.67+2.64*j,2.23,1.36,2.12,0x95a4a2)
- for(let a of [-24,24])for(let b=-17;b<=19;b+=5.69){
-  const [xx,zz]=uv(a,b);plant(X(xx),Z(zz),2.8+detail(),detail()*.64)
+  for(let j=-3;j<=3;j++)box(X(a-s*1.8),.89,Z(v+j*.87),.6,.63,.52,0xafb54d,6)
  }
  // Form the pool directly from its irregular edge and match the jogs in the crossing.
  const shore=[[584,237],[587,231],[594,230],[602,234],[610,234],[620,240],[627,243],[639,251],[643,260],[640,270],[635,273],[623,268],[618,261],[611,261],[598,252],[589,247]]
@@ -2672,7 +2680,7 @@ function southCourtyard(){
   for(let k of [-1,1])for(let l=-3;l<=3;l++)box(X(506.8+5.87*k),1.43,Z(b+5*l),.1,2.64,.13,0x8d8c7b)
   for(let l=-3;l<=3;l++)box(X(506.8),2.82,Z(b+5*l),11.95,.12,.17,0xb5b29a)
  }
- for(let i=0;i<4;i++)ring(536+2.9*i,338.53-i*.45,8.18,0x547b6d,.46)
+ for(let i=0;i<4;i++)ring(536+2.9*i,341.53-i*.45,5.73,0x547b6d,.45)
  shadeRoof(622,292,10,9.46,4.3,0x9cadad)
 }
 
@@ -3291,7 +3299,7 @@ const target=new T.Vector3(55,0,-69),pins=[
  ['西区花园',816,6,470,30],['东区庭院楼',215.5,20,589,0],['唯物楼背面',656.61,102,178.47,15],['近善楼',536.8,31.2,140.4,3],['三层拱廊楼',639.49,15,326,3],['北大门',748,10.5,696,2],['西区11栋',968.4,65,545.19,2],['东区双层亭',341,17,604,247],['东区柱廊',286.24,10.5,612,249],['江苏路全景',748,53,118,278],
  ['大礼堂',565.61,13,639,3],['服装楼',520.34,18,632.88,3],['艺德楼中庭',832,4,211.43,3],
  ['近善楼旁配套房',551.37,11.5,195.47,3],['南区运动场',735,4,326,3],['南区中轴',748,6,222,3],['南区楼高对照',714,45,205,3],['艺德楼与石景广场',776,7,272,3],['唯物楼背屏',657,9,82.5,15],['南北中轴',748,1,396,1],
- ['运动场南侧长廊楼',246,14,344,0],['红顶院落',566.9,17,282.86,3],['折桥水亭',627.79,7,259,3],
+ ['运动场南侧长廊楼',246,14,344,0],['南区池畔步道',593,3,240,3],['折桥水亭',627.79,7,259,3],
  ['东区林间球场',387,4,460,0],['东区场边宿舍',226,25,453,0],['东区教学楼',268,24,663,0],['西区宿舍群',570,24,516,1],['西区食堂',565,20,410,1],['公德楼',838,24,643,1],['伦理楼',666,23,659,1],['西区林间球场',792,5,425,1],['西区沿街场馆',552,11,678,1],['石景广场 · 肯登攀',748,5,285.27,72],
  ...stoneTours.map(([label,,,[x,y,z],,photo])=>['景石 · '+label,x,y,z,photo])
 
