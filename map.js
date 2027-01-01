@@ -598,8 +598,22 @@ function dreamGate(){
 
 // Satellite tracing in local image coordinates, rotated to match the south-up campus guide.
 const W=u=>1052-.64*u, U=v=>722-.64*v
-function parcel(x,z,w,d,c){
+const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[594,297],[591,311],[582,339],[566,336],[547,337],[522,327]]
+let southTurf
+function parcel(x,z,w,d,c,exclude){
+ if(exclude){
+  const border=new T.Shape([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>new T.Vector2(i*w/2,j*d/2)))
+  border.holes.push(new T.Path(exclude.map(([u,v])=>new T.Vector2(u-x,z-v))))
+  for(const [top,depth,tint] of [[-.5,11,0x75948a],[0,.5,c]]){
+   const geometry=new T.ExtrudeGeometry(border,{depth,bevelEnabled:false})
+   geometry.rotateX(-Math.PI/2);geometry.translate(X(x),top-depth,Z(z))
+   const mesh=new T.InstancedMesh(geometry,new T.MeshLambertMaterial(),1)
+   mesh.setColorAt(0,new T.Color(tint));mesh.receiveShadow=true;scene.add(mesh)
+   if(top===0)southTurf=mesh
+  }
+ }else{
  box(X(x),-6,Z(z),w,11,d,0x75948a);box(X(x),-.25,Z(z),w,.5,d,c)
+ }
  for(let s of [-1,1]){
  row(x-w/2+6,z+s*(d/2-6),Math.floor(w/8),8,0)
  row(x+s*(w/2-6),z-d/2+6,Math.floor(d/8),0,8)
@@ -1486,7 +1500,7 @@ for(const [x1,y1,x2,y2] of [[338,225,370,250],[318,340,356,349],[358,396,382,407
  }
 }
 // South campus
-parcel(705,212,430,278,0x879d64)
+parcel(705,212,430,278,0x879d64,wall)
 // Photo-based elevations. All distances are local model units.
 function lettering(text,x,y,z,w,h,color,background){
  const surface=document.createElement('canvas');surface.width=Math.round(176*w/h);surface.height=176
@@ -2606,18 +2620,76 @@ westPlanting()
 
 // The red roof, covered court, zigzag bridge and small pavilion are visible in DJI 0433–0435.
 // Descriptive labels only. No assumption about the site's owner or building use.
+// Private property shares the surroundings switch but keeps the original roof palette.
+const estate=new T.Group(),estateParts=batches.map(()=>[])
+estate.name='南区校外院落'
+function buildEstate(){
+ const terra=0xb35f47,paint=0xe7c7a1,cap=0xd47c5c,ang=.359,x=566.9,z=282.86
+ const uv=(a,b)=>[x+a*Math.cos(ang)-b*Math.sin(ang),z+b*Math.cos(ang)+a*Math.sin(ang)]
+ const piece=(a,y,b,w,h,d,c)=>{
+  const [px,pz]=uv(a,b);batches[0].push([X(px),y,Z(pz),w,h,d,c,-ang])
+ }
+ function hip(a,b,w,d,y,h){
+  const pts=[],tints=[],ox=Math.max(0,(w-d)*.5),oz=Math.max(0,(d-w)*.5)
+  const corners=[[-w/2,0,-d/2],[w/2,0,-d/2],[w/2,0,d/2],[-w/2,0,d/2]]
+  const ridge=[[-ox,h,-oz],[ox,h,-oz],[ox,h,oz],[-ox,h,oz]]
+  for(let i=0;i<4;i++){
+   const j=(i+1)%4
+   for(const v of [corners[i],ridge[i],corners[j],corners[j],ridge[i],ridge[j]])pts.push(...v)
+   for(let n=0;n<6;n++)tints.push(1-i*.019,.97-i*.023,.92-i*.025)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('color',new T.Float32BufferAttribute(tints,3));geo.computeVertexNormals()
+  const roof=new T.Mesh(geo,new T.MeshLambertMaterial({color:0xc96950,vertexColors:true,side:T.DoubleSide}))
+  const [px,pz]=uv(a,b);roof.position.set(X(px),y,Z(pz));roof.rotation.y=-ang;roof.receiveShadow=roof.castShadow=true;estate.add(roof)
+  piece(a,y-.09,b,w+.06,.31,d+.06,terra)
+  piece(a,y+h,b,ox*2+.44,.26,oz*2+.44,cap)
+ }
+ function wing(a,b,w,d,h,n){
+  const floors=h/n
+  piece(a,h/2,b,w,h,d,paint)
+  for(const k of [-1,1]){
+   const m=Math.round(w/3.46),l=Math.round(d/3.46)
+   for(let j=0;j<n;j++){
+    for(let i=0;i<m;i++)piece(a+(i-(m-1)/2)*w/m,(j+.56)*floors,b+k*(d/2+.08),2.03,2.15,.18,0x465259)
+    for(let i=0;i<l;i++)piece(a+k*(w/2+.07),(j+.56)*floors,b+(i-(l-1)/2)*d/l,.16,2.15,1.99,0x445359)
+    piece(a,.51+j*floors,b+k*(d/2+.08),w+.34,.24,.42,0xf0d3ac)
+    piece(a+k*(w/2+.08),.51+j*floors,b,.41,.23,d+.33,0xe7ceae)
+   }
+  }
+  hip(a,b,w+1.09,d+1.09,h,Math.min(3.16,w*.23))
+ }
+ pad(x,z,48,47,0xadab94,.22)
+ piece(0,.33,-6,17.4,.29,19.31,0xb38b75)
+ for(let a of [-12.73,12.73]){
+  wing(a,0,12,34.08,13.65,4)
+  for(let k of [-1,1])wing(a*1.37,k*11.03,4.6,6,13.85,4)
+  for(let b of [-6,3,10])for(let k of [-1,1]){
+   piece(a+3.2*k,15.13,b,1.79,1.41,2.35,terra);hip(a+3.2*k,b,2.49,2.48,15.77,.94)
+  }
+ }
+ wing(0,10.39,25.7,13.22,13.72,4);wing(-16.74,22.8,11.46,12.51,9.57,3)
+ wing(0,-17.34,10.47,3.5,8.01,2)
+ piece(0,4.23,-22.21,9.7,.68,7,terra)
+ for(const k of [-1,1])piece(k*4.13,2.11,-24,.45,4.26,.51,0xe8d5b1)
+ piece(7.34,2.03,33.78,16.4,4,25.81,0xb4a694)
+ piece(7.34,4.26,33.78,17.33,.52,26.48,0x908c80)
+ piece(6.34,5.31,33.16,7.32,.42,22.04,0x4eb2cc)
+ for(let j=-5;j<=5;j++)piece(6.34,5.55,33.16+1.93*j,7.4,.09,.13,0x9bcbd0)
+ for(let j=0;j<6;j++)piece(18.98,4.59,21.67+2.64*j,2.23,1.36,2.12,0x95a4a2)
+ for(let a of [-24,24])for(let b=-17;b<=19;b+=5.69){
+  const [xx,zz]=uv(a,b);plant(X(xx),Z(zz),2.8+detail(),detail()*.64)
+ }
+}
 function southCourtyard(){
  const terra=0xb35f47
- // Preserve the detail stream for the rest of the campus.
- for(let j=0;j<14;j++){
-  detail();detail();const seed=detail();detail()
-  for(let i=0;i<14+(seed>.6?6:0);i++)detail()
- }
+ collectGym(buildEstate,estateParts)
+ collectGym(()=>{
  // Visible perimeter in the registered south orthophotos. Corners behind trees are interpolated.
- const wall=[[522,253],[530,254],[535,258],[545,261],[549,255],[568,262],[591,270],[583,292],[594,297],[591,311],[582,339],[566,336],[547,337],[522,327]]
+
  const outsideLot=new T.Shape(wall.map(([u,v])=>new T.Vector2(u,-v)))
- const lot=new T.Mesh(new T.ShapeGeometry(outsideLot),new T.MeshLambertMaterial({color:0xa8b593}))
- lot.rotation.x=-Math.PI/2;lot.position.set(X(0),.46,Z(0));lot.receiveShadow=true;scene.add(lot)
+ const lot=new T.Mesh(new T.ExtrudeGeometry(outsideLot,{depth:11.6,bevelEnabled:false}),new T.MeshLambertMaterial({color:0xa8b593}))
+ lot.rotation.x=-Math.PI/2;lot.position.set(X(0),-11.5,Z(0));lot.receiveShadow=true;estate.add(lot)
  for(let j=0;j<wall.length;j++){
   const [a,b]=wall[j],[u,v]=wall[(j+1)%wall.length],l=Math.hypot(u-a,v-b),angle=-Math.atan2(v-b,u-a)
   for(const [y,h,w,c] of [[1.13,1.75,.27,0xcabfa8],[2.05,.13,.43,0x717870]])
@@ -2625,6 +2697,7 @@ function southCourtyard(){
   const N=Math.ceil(l/5)
   for(let i=0;i<N;i++)box(X(a+(u-a)*i/N),1.24,Z(b+(v-b)*i/N),.46,2,.46,0xaca899)
  }
+ },estateParts)
  // Ground 042 and 068: broad, upright banana-like foliage and gold edging.
  for(const s of [-1,1])for(const v of [228,235,242,249]){
   const a=748+13.6*s
@@ -2913,6 +2986,7 @@ function town(){
  place('住宅区',716,23,32);place('沿街商住区',770,831,21);place('住宅区',1126,499,46);place('住宅区',-104,547,62);place('水塘',269,-42,2)
 }
 const surrounds=new T.Group(),outside=batches.map(()=>[])
+surrounds.add(estate)
 scene.add(surrounds)
 collectGym(town,outside)
 const campusButton=document.getElementById('campusOnly')
@@ -3207,6 +3281,7 @@ const firstStoneView=48
 const stoneView=id=>stoneTours[id-firstStoneView]
 
 const atmosphere=campusAtmosphere()
+atmosphere.register(southTurf,[[165,-.25,-268,430,.5,278,0x879d64]],0)
 // Keep low foliage behind the curb, except the planted traffic islands.
 batches[6]=batches[6].filter(([x,y,z,w,h,d])=>{
  if(y-h*1.13>2.3)return true
@@ -3225,7 +3300,7 @@ function townColor(hex,type){
  return src.lerp(mixed,strength)
 }
 
-for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside]])parts.forEach((items,k)=>{
+for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwuParts],[dormGroup,dormParts],[surrounds,outside],[estate,estateParts]])parts.forEach((items,k)=>{
  if(!items.length)return
  const cells=new Map()
  for(const row of items){const id=meshGroup(group,row).id+(k===2&&row[3]>3?":round:":":")+Math.floor(row[0]/200)+","+Math.floor(row[2]/200);if(!cells.has(id))cells.set(id,[]);cells.get(id).push(row)}
@@ -3239,7 +3314,7 @@ for(const [group,parts] of [[scene,batches],[gymGroup,gymParts],[weiwuView,weiwu
   const layer=new T.InstancedMesh(twigs,twigMat,items.length)
   layer.instanceMatrix=mesh.instanceMatrix;layer.instanceColor=mesh.instanceColor
   layer.receiveShadow=true
-  layer.userData.withGroup=meshGroup(group,items[0])
+  layer.userData.withGroup=group===estate?surrounds:meshGroup(group,items[0])
   foliageDetail.add(layer)
  }
  }
