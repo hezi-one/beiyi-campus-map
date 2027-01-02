@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>北艺漫游 · 北海艺术设计学院 · V29 校园日常 · 三校区公开地图版</title>
+<title>北艺漫游 · 北海艺术设计学院 · V30 镜头漫游 · 三校区公开地图版</title>
 <meta name="description" content="从西区北大门、东区运动场到南区圆梦门。浏览北海艺术设计学院三校区互动地图，探索三维校园与校园时刻。非官方示意图。">
 <style>*{box-sizing:border-box}
 :root{--bg:rgba(32,35,36,.94);--fg:#fbfaf5;--sub:#d0d0c9;--milk:#fcfaf3;--quiet:#ffffff17;--line:#ffffff20;--margin:20px;--bottom:max(20px,env(safe-area-inset-bottom));--top:max(20px,env(safe-area-inset-top));--serif:"STSong","Songti SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;--shadow:0 3px 12px #10161124,0 13px 38px #10161017;--pad:18px}
@@ -390,6 +390,10 @@ body.onFoot:before,body.onFoot:after{opacity:0}
 #games button:hover{background:#094c45}
 #matchHud{position:fixed;top:max(70px,calc(env(safe-area-inset-top) + 56px));left:50%;transform:translateX(-50%);background:#103d3bee;color:white;padding:10px 17px;z-index:6;border-radius:22px;font-size:13px;white-space:pre;font-weight:600;font-variant-numeric:tabular-nums}
 .immersed #matchHud,.editing #matchHud{display:none}
+#pickInfo .placeLinks{max-width:188px;gap:5px}
+#pickInfo .placeLinks button{padding-inline:7px}
+#pickInfo #otherSide{background:#c7f1e4;color:#113f3a}
+@media(max-width:520px){#pickInfo .placeLinks{max-width:165px}#pickInfo .placeLinks button{padding-inline:5px}}
 </style>
 <style id="site-visitor-css">
 .site-visits{display:inline-flex;gap:4px;align-items:center;white-space:nowrap;font-size:11px;font-variant-numeric:tabular-nums;color:inherit}
@@ -486,10 +490,10 @@ body.onFoot:before,body.onFoot:after{opacity:0}
  <section id="pickInfo" class="float" hidden>
   <button id="closePick" aria-label="关闭地点卡片"><svg class="icon close" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5.4 5.4 13.2 13.2M5.4 18.6 18.6 5.4"/></svg></button>
   <button id="shotLink" aria-label="查看实景照片"><img id="locationThumb" alt=""></button>
-  <div><small id="placeZone"></small><strong id="placeName"></strong><div class="placeLinks"><button id="compare">看航拍</button><button id="placeFocus">近看</button><button hidden id="walkLook" aria-pressed="false" title="切换地面视角，拖动环顾，滚轮或双指调节视野">地面视角</button><button id="placeEdit">标注</button></div></div>
+  <div><small id="placeZone"></small><strong id="placeName"></strong><div class="placeLinks"><button id="compare">看航拍</button><button id="placeFocus">近看</button><button hidden id="walkLook" aria-pressed="false" title="切换地面视角，拖动环顾，滚轮或双指调节视野">地面视角</button><button id="otherSide" hidden>看另一面</button><button id="flyHome" hidden>返回全景</button><button id="placeEdit">标注</button></div></div>
  </section>
  <div id="gateAngles" class="float" role="group" aria-label="北大门取景" hidden><button>正面</button><button>公安岗</button><button>值班亭</button><button>背面</button><button>航拍</button><button>看实拍</button></div>
- <section id="credits"><span id="siteVisits" class="site-visits" title="GoatCounter 无 Cookie 的访问统计；重复访问会按会话去重，数字可能延迟更新。"><span aria-hidden="true">◉</span> <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" aria-label="累计访问：统计隐私说明">累计访问</a> <b id="siteVisitsValue" aria-live="polite">待更新</b></span><small>北艺漫游 V29 · 非官方校园示意<br>实景照片暂不开放 · 周边参考 Esri World Imagery</small><span id="ruler"></span></section>
+ <section id="credits"><span id="siteVisits" class="site-visits" title="GoatCounter 无 Cookie 的访问统计；重复访问会按会话去重，数字可能延迟更新。"><span aria-hidden="true">◉</span> <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener noreferrer" aria-label="累计访问：统计隐私说明">累计访问</a> <b id="siteVisitsValue" aria-live="polite">待更新</b></span><small>北艺漫游 V30 · 非官方校园示意<br>实景照片暂不开放 · 周边参考 Esri World Imagery</small><span id="ruler"></span></section>
  <select id="spot" hidden aria-label="地标"><option>三校区全景</option></select>
  <span id="hoverName" hidden></span>
 </div>
@@ -742,7 +746,7 @@ function buildList(){
   name.textContent=label;row.append(num,name);row.title=label
   row.className=!b&&n===spot.selectedIndex?'is-current':''
   if(b)row.dataset.building=b.id;else row.dataset.view=n
-  row.onclick=()=>{closeSheets();if(!b)go(n);else showBuilding(b,true)}
+  row.onclick=()=>{closeSheets();if(!b)go(n);else showBuilding(b)}
   data.push(row)
  }
  for(const tab of $('locTabs').children)tab.setAttribute('aria-pressed',String(Number(tab.dataset.zone)===state.zone))
@@ -793,24 +797,151 @@ function updatePick(n,b){
  state.series=list
  $('placeEdit').hidden=!b
  $('placeFocus').hidden=!b||n>0
+ $('otherSide').hidden=$('flyHome').hidden=(!b&&!landmarks[n])||street.active
  $('shotLink').hidden=$('compare').hidden=!list.length
  $('compare').textContent=list[0]>=photos.firstAerial?'看航拍':'看实景'
  if(list.length)$('locationThumb').src=photos.photoThumb(list[0])
 }
-function showBuilding(item,focus=false){
- const b=rootFor(item)
- if(!b)return
- guide(false);closeSheets()
- if(focus)endStreet(false)
- if(focus&&b.pin){go(b.pin);return}
- if(focus){
-  mapHome=false;spot.selectedIndex=0
-  target.set(b.x,b.h*.39,b.z)
-  yaw=(b.rot||0)+(b.d>b.w?1.21:-.34);pitch=.62
-  frameWidth(Math.max(b.w,b.d)*1.59+16,Math.max(54,b.h*1.72+Math.min(b.d,b.w)+16));draw()
+ // Interpolate the orthographic pose, never the perspective street camera.
+ const pose=()=>({p:target.clone(),a:yaw,e:pitch,z:zoom})
+ const applyPose=v=>{target.copy(v.p);yaw=v.a;pitch=v.e;zoom=v.z}
+ const shortest=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ const ease=s=>s*s*(3-2*s)
+ const fronts={17:Math.PI,4:Math.PI,6:0,8:-1.57,9:0,12:Math.PI,13:-1.57,14:0,18:1.57,19:1.57,20:0,21:0,25:0,26:0,28:Math.PI,35:0,42:0,43:0,44:0}
+ const extraPins={42:'西23',43:'西01',44:'西04'}
+ // Named places without a single editable footprint, including pavilions and galleries.
+ const landmarks={7:[155,207,21],16:[84,93,22],17:[119,25,99],22:[18,18,17],23:[52,11,11],39:[64,170,25],40:[108,50,24],41:[110,165,24],46:[121,39,17]}
+ function landmark(id){
+  const dimensions=landmarks[id]
+  if(!dimensions)return null
+  const [w,d,h]=dimensions,{x,z}=pins[id-1][1]
+  return {virtual:true,id:'view'+id,x,z,w,d,h,pin:id}
  }
- if(focus)$('searchPlace').value='';updatePick(0,b)
-}
+ const wings={南06:['南07','南08'],西01:['西02','西03'],西04:['西05'],西24:['西25','西26']}
+ let flight=0,reverse=false,activeBuilding=null,frontAngle=0
+ function interrupt(){
+  cancelAnimationFrame(flight);flight=0
+  clearTimeout(tapTimer)
+ }
+ function glide(to,home=false){
+  interrupt()
+  const from=pose(),da=shortest(to.a-from.a),delta=to.p.clone().sub(from.p)
+  const span=Math.hypot(delta.x,delta.z)
+  const rise=ease(T.MathUtils.clamp((span-90)/520,0,1))
+  const seconds=Math.min(2.55,.93+.00092*span+.19*Math.abs(da)+.18*Math.abs(Math.log(to.z/from.z)))
+  const bend=Math.min(63,span*.115)*rise
+  const normal=new T.Vector3(-delta.z,0,delta.x).normalize()
+  const logA=Math.log(from.z),logB=Math.log(to.z)
+  const pull=rise*Math.min(1.22,Math.max(0,Math.min(logA,logB)-Math.log(1.05)))
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  let start
+  mapHome=false
+  function frame(now){
+   if(start===undefined){
+    // A sports or editor preset can set its own pose synchronously after reset.
+    if(!target.equals(from.p)||yaw!==from.a||pitch!==from.e||zoom!==from.z){flight=0;return}
+    start=now
+   }
+   const t=reduced?1:Math.min(1,(now-start)/(seconds*1000))
+   const u=ease(t),arc=4*u*(1-u)
+   target.copy(from.p).addScaledVector(delta,u).addScaledVector(normal,bend*arc)
+   yaw=from.a+da*u
+   const base=from.e+(to.e-from.e)*u
+   pitch=base+arc*rise*Math.max(0,1.12-base)*.7
+   const travel=u-.18*arc*(logB>logA?1:-1)
+   zoom=Math.exp(logA+(logB-logA)*travel-pull*arc)
+   if(t===1){flight=0;mapHome=home;zoom=to.z;target.copy(to.p)}
+   draw()
+   if(t<1)flight=requestAnimationFrame(frame)
+  }
+  if(reduced)frame(0);else flight=requestAnimationFrame(frame)
+ }
+ function buildingPose(b,id,back){
+  const group=b.virtual?[b]:buildings.filter(v=>v===b||v.parentId===b.id||wings[b.id]?.includes(v.id))
+  const box=new T.Box3()
+  for(const v of group)for(const i of [-1,1])for(const j of [-1,1]){
+   const c=Math.cos(v.rot||0),s=Math.sin(v.rot||0)
+   box.expandByPoint(new T.Vector3(v.x+(i*v.w*c+j*v.d*s)/2,i>0?v.h:0,v.z+(j*v.d*c-i*v.w*s)/2))
+  }
+  const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3())
+  const W=innerWidth,H=innerHeight,portrait=W<H
+  const base=(fronts[id]??((b.rot||0)+(b.d>b.w?Math.PI/2:0)))+(back?Math.PI:0)
+  const angle=id===13?.19:portrait?.38:.29
+  let a=base+angle,cost=Infinity
+  // Prefer a clear sightline at either front corner; opposite views keep the same offset.
+  for(const shift of (id===13?[angle]:[angle,-angle])){
+   const az=base+shift,si=Math.sin(az),co=Math.cos(az)
+   let value=Math.abs(shortest(az-yaw))*.24
+   for(const v of buildings){
+    if(group.includes(v))continue
+    const x=v.x-center.x,z=v.z-center.z,near=x*si+z*co
+    if(near<0||near>170)continue
+    const lateral=Math.abs(x*co-z*si)-(Math.abs(v.w*co)+Math.abs(v.d*si))*.5
+    value+=Math.max(0,v.h-center.y-near*.55)*Math.max(0,1-lateral/36)
+   }
+   if(value<cost){a=az;cost=value}
+  }
+  if(back)a=frontAngle+Math.PI;else frontAngle=a
+  const e=T.MathUtils.clamp(.68-.22*size.y/Math.max(size.x,size.z),.39,.65)
+  const c=Math.abs(Math.cos(a)),s=Math.abs(Math.sin(a))
+  const width=size.x*c+size.z*s
+  const height=(size.x*s+size.z*c)*Math.sin(e)+(size.y+3)*Math.cos(e)
+  const card=$('pickInfo')
+  const low=card.hidden?64:Math.min(H*.36,H-card.getBoundingClientRect().top+10)
+  const top=id===20?116:Math.min(77,H*.16)
+  const avail=Math.max(H*.36,H-top-low)
+  const unit=Math.max((width+6)/(W*(portrait?.76:.71)),(height+4)/(avail*.89),Math.max(860/H,1220/W)/44)
+  // Shift the framing up clear of the location card without changing the camera axis.
+  center.y+=1
+  center.addScaledVector(new T.Vector3(-Math.sin(a)*Math.sin(e),Math.cos(e),-Math.cos(a)*Math.sin(e)),(top-low)*unit/2)
+  return {p:center,a,e,z:Math.max(.65,Math.max(860/H,1220/W)/unit)}
+ }
+ function leaveNames(){
+  if(!body.classList.contains('all-names'))return
+  body.classList.remove('all-names')
+  labels=false;pressed('nameMode',false)
+ }
+ function showBuilding(item,back=false,id=0){
+  const b=rootFor(item)
+  if(!b)return
+  interrupt();hideHover();endStreet(false);closeSheets();guide(false);leaveNames()
+  $('matchHud').click()
+  reverse=back;activeBuilding=b
+  const n=id||b.pin||0
+  spot.selectedIndex=n
+  $('searchPlace').value=''
+  updatePick(n,b.virtual?null:b)
+  glide(buildingPose(b,n,back))
+ }
+ function returnHome(){
+  interrupt();endStreet(false);closeSheets();guide(false);leaveNames()
+  $('matchHud').click();spot.selectedIndex=0;activeBuilding=null;clearPick()
+  const from=pose()
+  overviewPose()
+  const to=pose()
+  applyPose(from)
+  glide(to,true)
+ }
+ for(const b of buildings){
+  const edit=b.button.onclick
+  b.button.onclick=e=>{
+   if(!$('panel').hidden||e.shiftKey)return edit.call(b.button,e)
+   showBuilding(b)
+  }
+ }
+ $('otherSide').onclick=()=>{if(activeBuilding)showBuilding(activeBuilding,!reverse,state.origin)}
+ $('flyHome').onclick=returnHome
+ for(const type of ['pointerdown','touchstart','wheel'])canvas.addEventListener(type,interrupt,{capture:true,passive:true})
+ for(const id of ['turnL','turnR','topview','compass','plus','minus','gateAngles','walkLook','nameMode','placeEdit','editStart','closePick','panMode','campusOnly','watchBasket','watchFootball','locate','compare','shotLink']){
+  $(id)?.addEventListener('click',interrupt,true)
+ }
+ window.addEventListener('resize',()=>{
+  if(flight&&activeBuilding&&!street.active&&!$('pickInfo').hidden){
+   interrupt();glide(buildingPose(activeBuilding,state.origin,reverse))
+  }else interrupt()
+ })
+ window.addEventListener('keydown',e=>{if(e.key==='Escape')interrupt()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()})
 function endStreet(paint=true){
  if(!street.active)return
  street.end(paint)
@@ -829,11 +960,11 @@ function toggleStreet(){
 }
 $('walkLook').onclick=toggleStreet
 for(const id of ['nameMode','tags','topview','editStart','panMode','reset','locate'])$(id).addEventListener('click',()=>endStreet(false),true)
-function clearPick(){endStreet();state.chosen=null;state.origin=-1;$('pickInfo').hidden=true;$('tourLabel').textContent=titleFor(spot.selectedIndex)}
+function clearPick(){endStreet();activeBuilding=null;state.chosen=null;state.origin=-1;$('pickInfo').hidden=true;$('tourLabel').textContent=titleFor(spot.selectedIndex)}
 $('compare').onclick=$('shotLink').onclick=()=>{const a=state.series;if(a.length)photos.openSeries(a[0],a)}
 $('closePick').onclick=clearPick
 $('placeEdit').onclick=()=>{const item=state.chosen;clearPick();if(item)editor.open(item)}
-$('placeFocus').onclick=()=>{if(state.chosen)showBuilding(state.chosen,true)}
+$('placeFocus').onclick=()=>{if(state.chosen)showBuilding(state.chosen,false,state.origin)}
 function refreshControls(){
  const all=body.classList.contains('all-names')
  pressed('tags',labels);pressed('quickNames',all)
@@ -848,22 +979,23 @@ function refreshControls(){
  $('ruler').textContent=Math.round(length)+' m';$('ruler').style.width=(length/unit).toFixed(1)+'px'
 }
 for(const id of ['turnL','turnR','compass','topview'])$(id).addEventListener('click',()=>{mapHome=false})
-window.atlasUpdate=refreshControls
-const beforeSpot=spot.onchange,beforeReset=$('reset').onclick
+window.atlasUpdate=()=>{
+ refreshControls()
+ if(body.classList.contains('all-names'))for(const b of buildings)if(!b.button.hidden)b.button.title=mapName(b)+' · 点击聚焦，Shift 点击标注'
+}
+const beforeSpot=spot.onchange
 spot.onchange=()=>{
- $('matchHud').click()
- endStreet(false);closeSheets();guide(false)
- if(body.classList.contains('all-names')){$('nameMode').click();labels=false}
- beforeSpot()
+ interrupt()
  const id=spot.selectedIndex
- updatePick(id,byPin(id));if(id===47||stoneView(id))toggleStreet();refreshControls()
-}
-$('reset').onclick=()=>{
+ if(!id)return returnHome()
+ const b=byPin(id)||buildings.find(v=>v.id===extraPins[id])||landmark(id)
+ if(b)return showBuilding(b,false,id)
  $('matchHud').click()
- closeSheets();guide(false)
- if(body.classList.contains('all-names')){$('nameMode').click();labels=false}
- beforeReset();clearPick();refreshControls()
+ endStreet(false);closeSheets();guide(false);leaveNames()
+ beforeSpot()
+ updatePick(id,null);if(id===47||stoneView(id))toggleStreet();refreshControls()
 }
+$('reset').onclick=returnHome
 $('identity').onclick=()=>$('reset').click()
 $('quickNames').onclick=()=>$('nameMode').click()
 $('campusOnly').addEventListener('click',()=>{
@@ -877,7 +1009,7 @@ $('locate').addEventListener('click',()=>{clearPick();refreshControls()})
 $('leave').addEventListener('click',()=>{clearPick();refreshControls()})
 $('panMode').addEventListener('click',()=>{$('panMode').textContent=mode?'切回平移':'拖动旋转';refreshControls()})
 $('tags').addEventListener('click',()=>toast(labels?'已显示地图标注':'已隐藏地图标注'))
-$('nameMode').addEventListener('click',()=>{if(body.classList.contains('all-names'))toast('点楼名可编辑，灰色编号待命名')})
+$('nameMode').addEventListener('click',()=>{if(body.classList.contains('all-names'))toast('点楼名聚焦，信息卡可标注')})
 $('topview').addEventListener('click',()=>closeSheets())
 $('turnL').onclick=()=>{yaw+=Math.PI/4;draw()}
 $('turnR').onclick=()=>{yaw-=Math.PI/4;draw()}
@@ -942,7 +1074,7 @@ function zoomAt(clientX,clientY,f){
 }
 canvas.onwheel=e=>{e.preventDefault();hideHover();zoomAt(e.clientX,e.clientY,Math.exp(-T.MathUtils.clamp(e.deltaY,-300,300)*.0014))}
 canvas.addEventListener('pointerup',e=>{
- if(street.active||moved||!$('panel').hidden||e.button!==0||e.shiftKey||mode||body.classList.contains('all-names'))return
+ if(street.active||moved||!$('panel').hidden||e.button!==0||e.shiftKey||mode)return
  const time=performance.now(),x=e.clientX,y=e.clientY
  clearTimeout(tapTimer)
  if(time-lastTap<328&&Math.hypot(lastX-x,lastY-y)<28){
