@@ -3591,7 +3591,18 @@ Array.from(anglePicker.children).forEach((b,i)=>b.onclick=()=>{
  const img=gateShots[gateShot][5]
  showPhoto(img<0?2:window.mapPhotos.photoCount+img)
 })
-function draw(){
+// One geometry pass per displayed motion frame. Rebuild the still image after input settles.
+let settleTimer=0,motionActive=false,lastCanopy=null
+const shadowAnchor=new T.Vector3()
+let shadowExtent=0
+function requestMotion(){
+ if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;draw(true)})
+}
+function draw(motion=false){
+ const moving=motion===true
+ motionActive=moving
+ clearTimeout(settleTimer)
+ if(moving)settleTimer=setTimeout(()=>{if(motionActive)draw()},170)
  const atGate=spot.selectedIndex===20
  anglePicker.hidden=!atGate
  if(atGate){
@@ -3618,7 +3629,10 @@ function draw(){
  const precision=document.getElementById('quality').value
  const pxPerMetre=1/scale
  const fullGeometry=street.active&&precision!=="eco"||precision==='high'||precision!=='eco'&&pxPerMetre>2.65
- for(const [obj,k] of canopyLOD)obj.geometry=fullGeometry?shapes[k]:lowPoly[k]
+ if(lastCanopy!==fullGeometry){
+  for(const [obj,k] of canopyLOD)obj.geometry=fullGeometry?shapes[k]:lowPoly[k]
+  lastCanopy=fullGeometry
+ }
  foliageDetail.visible=street.active&&precision!=="eco"||pxPerMetre>(precision==='eco'?8:precision==='high'?1.55:2.92)
  updateNight()
  if(foliageDetail.visible)for(const obj of foliageDetail.children)obj.visible=obj.userData.withGroup.visible
@@ -3633,33 +3647,46 @@ function draw(){
  gymGroup.visible=!(spot.selectedIndex===12&&zoom>5&&pitch<.91&&Math.cos(yaw)<-.5)
  // In the entrance view the camera is between the two buildings.
  weiwuView.visible=!(([13,32,8].includes(spot.selectedIndex)&&Math.sin(yaw)<-.78&&pitch<.89&&zoom>4&&target.x>X(753))||(spot.selectedIndex===18&&Math.sin(yaw)>.38&&zoom>6&&pitch<.93&&target.z<Z(200))||(spot.selectedIndex===33&&Math.cos(yaw)>.27&&pitch<1.31&&target.z<Z(142)))
- const size=street.active?143:Math.min(650,Math.max(70,870/zoom))
- const shadowKey=[street.active&&street.station,fullGeometry,precision,target.x,target.y,target.z,size,sunDir.x,sunDir.y,weiwuView.visible,gymGroup.visible,dormGroup.visible,northTown.visible,southTown.visible,fringe.visible].join(",")
- if(scene.userData.shadowKey!==shadowKey){r.shadowMap.needsUpdate=true;scene.userData.shadowKey=shadowKey}
+ // Keep the light projection stable within a padded shadow region, including for rotations.
+ const extent=street.active?143:Math.min(650,Math.max(70,870/zoom))
  const focusPoint=street.active?street.camera.position:target
- sun.target.position.copy(focusPoint);sun.target.updateMatrixWorld()
- sun.position.copy(sunDir).add(focusPoint)
+ if(!moving||!shadowExtent||extent>shadowExtent*.86||extent<shadowExtent*.37||
+    shadowAnchor.distanceTo(focusPoint)>shadowExtent-extent){
+  shadowAnchor.copy(focusPoint)
+  shadowExtent=moving?extent*1.46:extent
+ }
+ const size=shadowExtent
+ const shadowKey=[street.active&&street.station,fullGeometry,precision,shadowAnchor.x,shadowAnchor.y,shadowAnchor.z,size,sunDir.x,sunDir.y,weiwuView.visible,gymGroup.visible,dormGroup.visible,northTown.visible,southTown.visible,fringe.visible].join(",")
+ if(scene.userData.shadowKey!==shadowKey){r.shadowMap.needsUpdate=true;scene.userData.shadowKey=shadowKey}
+ sun.target.position.copy(shadowAnchor);sun.target.updateMatrixWorld()
+ sun.position.copy(sunDir).add(shadowAnchor)
  Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size})
  sun.shadow.camera.updateProjectionMatrix()
- document.body.style.setProperty('--soft',Math.min(5,1.85+zoom*.58)+'px')
- if(street.active)street.render(eye=>life.render(+hour.value,eye))
- else life.render(+hour.value,cam)
+ const blur=Math.min(5,1.85+zoom*.58)
+ document.body.style.setProperty('--soft',(moving?Math.round(blur*4)/4:blur)+'px')
+ if(street.active)street.render(eye=>life.render(+hour.value,eye,moving))
+ else life.render(+hour.value,cam,moving)
  for(const [el,pos,street] of areaLabels){
+ if(!labels){if(!el.hidden)el.hidden=true;continue}
  const p=pos.clone().project(cam)
  el.hidden=(!street&&!surrounds.visible)||!labels||(!street&&spot.selectedIndex>3)||Math.abs(p.x)>.93||Math.abs(p.y)>.89||(!street&&W<650)
  el.style.left=(1+p.x)*W/2+'px';el.style.top=(1-p.y)*H/2+'px'
  }
  const used=[]
  pins.forEach(([b,p],i)=>{
+ if(!labels||spot.selectedIndex>=27||spot.selectedIndex>3&&spot.selectedIndex!==i+1){if(!b.hidden)b.hidden=true;return}
  let v=p.clone().project(cam),x=(1+v.x)*W/2,y=(1-v.y)*H/2-14
  b.hidden=(!surrounds.visible&&(i===35||i===36))||document.body.classList.contains("all-names")||!labels||spot.selectedIndex>=27||(i>=26&&i!==27&&![35,36,37,38,41,42,43].includes(i))||(spot.selectedIndex===3&&i>=3&&p.z>Z(350))||(spot.selectedIndex===20&&pitch<.7)||(spot.selectedIndex===5&&pitch>1.15)||x<40||x>W-40||y<48||y>H-80||(spot.selectedIndex?(spot.selectedIndex<=3?(i<3||Math.abs(p.x-target.x)>[0,154,275,223][spot.selectedIndex]||Math.abs(p.z-target.z)>[0,203,181,140][spot.selectedIndex]):spot.selectedIndex!==i+1):i>2||used.some(([a,c])=>Math.abs(a-x)<74&&Math.abs(c-y)<38))
+ if(b.hidden)return
  const labelWidth=Math.min(164,Array.from(b.textContent).length*(W<700?11:13)+(W<700?17:31))
  if(!b.hidden&&used.some(([a,c,w])=>Math.abs(a-x)<(w+labelWidth)*.5+5&&Math.abs(c-y)<(W<700?30:39)))b.hidden=true
  if(spot.selectedIndex===15&&pitch>1.5)b.hidden=true
  if(!b.hidden)used.push([x,y,labelWidth])
  Object.assign(b.style,{left:x+'px',top:y+'px'})
  })
- if(editorDraw)editorDraw(used)
+ const showMarks=labels||document.body.classList.contains('editing')||document.body.classList.contains('all-names')
+ if(editorDraw&&(showMarks||!scene.userData.marksCleared))editorDraw(used)
+ scene.userData.marksCleared=!!editorDraw&&!showMarks
  if(window.atlasUpdate)window.atlasUpdate()
  // At small sizes allow the higher priority building labels to take precedence.
  for(const [el,pos,street] of areaLabels){
@@ -3779,7 +3806,7 @@ canvas.onpointermove=e=>{
    const speed=Math.min(.007,.97*street.camera.fov/innerHeight*Math.PI/180)
    yaw+=dx*speed;street.up=T.MathUtils.clamp(street.up+dy*speed,-.95,1.42)
   }
-  if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;draw()})
+  requestMotion()
   return
  }
  if(fingers.size===2){
@@ -3792,12 +3819,12 @@ canvas.onpointermove=e=>{
  if(fingers.size===1&&(mode||e.shiftKey||e.buttons===2)){
  yaw-=dx*.008;pitch=T.MathUtils.clamp(pitch+dy*.006,.22,1.569)
  }else{
- const unit=(cam.right-cam.left)/innerWidth
+ const unit=Math.max(860/innerHeight,1220/innerWidth)/zoom
  dy/=Math.sin(pitch)
  target.x=T.MathUtils.clamp(target.x-unit*(dx*Math.cos(yaw)+dy*Math.sin(yaw)),-950,950)
  target.z=T.MathUtils.clamp(target.z-unit*(dy*Math.cos(yaw)-dx*Math.sin(yaw)),-760,690)
  }
- if(!panFrame)panFrame=requestAnimationFrame(()=>{panFrame=0;draw()})
+ requestMotion()
 }
 topview.onclick=()=>{pitch=pitch>1.55?.73:1.569;draw()}
 tags.onclick=()=>{if(document.body.classList.contains('all-names')){document.getElementById('nameMode').click();labels=false}else labels=!labels;draw()}

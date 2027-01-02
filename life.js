@@ -70,7 +70,9 @@ function campusLife(T,r,scene,cam){
  for(const mesh of [wheels,covers]){mesh.frustumCulled=false;layer.add(mesh)}
  const extra=new T.Object3D()
  const games=campusGames(T,layer)
- function frame(t){
+ let liveMotion=false,lastPaintTime=0
+ function frame(t,direct=false){
+  lastPaintTime=t
   games(t,gameMinute,true)
   let n=0,nw=0,nc=0
   const wet=['storm','rain'].includes(atmosphere.weather)
@@ -120,20 +122,37 @@ function campusLife(T,r,scene,cam){
   wheels.instanceMatrix.needsUpdate=true;covers.instanceMatrix.needsUpdate=true
   if(nc)covers.instanceColor.needsUpdate=true
   body.count=n;body.instanceMatrix.needsUpdate=true;body.instanceColor.needsUpdate=true
-  r.render(screen,view);r.autoClear=false;r.render(layer,cam);r.autoClear=true
+  if(!direct)r.render(screen,view)
+  r.autoClear=false;r.render(layer,cam);r.autoClear=true
  }
- function render(minute,activeCamera){
+ function render(minute,activeCamera,direct=false){
+  liveMotion=direct
   cam=activeCamera
-  gameMinute=minute;state=schedule(minute)
+  if(!state||gameMinute!==minute){
+   gameMinute=minute;state=schedule(minute)
   document.getElementById('flowStatus').textContent=state.title+' · '+(state.count>250?'人流密集':state.count>90?'人流较多':state.count?'人流稀少':'夜间安静')
+  }
   active=state.count>0&&!document.body.classList.contains('editing')&&!document.body.classList.contains('no-people')
   if(!active){games(performance.now()/1000,minute,false);body.count=0;r.render(scene,cam);return}
   fill.intensity=.66+sky.intensity*.84;keyLight.intensity=.25+sun.intensity*.6
+  // During a camera move, draw people against the original depth buffer.
+  if(direct){
+   r.render(scene,cam)
+   frame(performance.now()/1000,true)
+   return
+  }
   bg.setSize(r.domElement.width,r.domElement.height)
   r.setRenderTarget(bg);r.render(scene,cam);r.setRenderTarget(null)
   frame(performance.now()/1000)
  }
- setInterval(()=>{if(active&&!document.hidden&&!document.querySelector('dialog[open]'))frame(performance.now()/1000)},65)
+ // Idle animation reuses the still scene. Never present a stale background while flying.
+ function animatePeople(now){
+  requestAnimationFrame(animatePeople)
+  if(!active||liveMotion||document.hidden)return
+  const dt=cam.isPerspectiveCamera||cam.right-cam.left<210?1/30:1/15
+  if(now*.001-lastPaintTime>=dt-.001&&!document.querySelector('dialog[open]'))frame(now*.001)
+ }
+ requestAnimationFrame(animatePeople)
  return {render,schedule,body}
 }
 
@@ -500,7 +519,7 @@ function campusGames(T,layer){
   if(g.wait>0){
    if(g.field&&g.exit>0){g.exit-=dt;crowd(g,1-g.exit/7)}
    g.wait-=dt*(minute>=1110&&minute<1170?3:minute>=990&&minute<1110?1.7:minute<480||minute>1260?.33:.68)
-   if(g.wait>0){button.textContent=name+' · 立即开赛';return}
+   if(g.wait>0){if(button.textContent!==name+' · 立即开赛')button.textContent=name+' · 立即开赛';return}
    start(g)
   }
   if(!g.field)start(g)
@@ -588,7 +607,7 @@ function campusGames(T,layer){
   if(t>=.9&&g.hit&&g.scored!==g.left){g.score[s>0?0:1]+=foot||free?1:g.play==="三分"?3:2;g.scored=g.left}
   if(t<.9)g.scored=null
   const title=zone+name+'  '+g.score.join(' : ')
-  button.textContent=title
+  if(button.textContent!==title)button.textContent=title
   if(watch===g){
    hud.hidden=false
    hud.textContent=zone+name+'   红 '+g.score.join(' : ')+' 蓝  ·  '+(t>.9?(g.hit?(foot?'进球！':'得分！'):g.save?'扑救':foot?'偏出':'抢篮板'):t>.58?g.play:s>0?'红队进攻':'蓝队进攻')+'   ×'
